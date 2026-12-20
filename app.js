@@ -813,6 +813,157 @@ function grade() {
 }
 const disclaimer =
   '<p class="muted">La revisión del texto es orientativa. Busca palabras clave y formatos, y puede omitir sinónimos o aceptar respuestas incompletas. Tú asignas la prioridad y los puntos de historia.</p>';
+let activeCase = null;
+let drafts = JSON.parse(localStorage.agilDrafts || "[]");
+function navigate(next) {
+  if (activeCase) {
+    s = activeCase;
+    activeCase = null;
+  }
+  page = next;
+  update();
+  scrollTo(0, 0);
+}
+function archive() {
+  const existing = historyList.find((x) => x.start === s.start);
+  if (existing?.snapshot) {
+    if (
+      JSON.stringify([s.eps, s.answers]) ===
+      JSON.stringify([existing.snapshot.eps, existing.snapshot.answers])
+    )
+      return;
+    s.origin = s.origin ?? s.start;
+    s.start = Date.now();
+  }
+  const snapshot = structuredClone({ ...s, step: 4 });
+  const entry = {
+    start: s.start,
+    name: s.name,
+    score: grade().score,
+    snapshot,
+  };
+  const next = [entry, ...historyList.filter((x) => x.start !== s.start)];
+  try {
+    localStorage.agilHistory = JSON.stringify(next);
+    historyList = next;
+  } catch {
+    alert(
+      "El navegador no pudo guardar este intento. El historial anterior sigue intacto.",
+    );
+  }
+}
+function progress() {
+  const best = new Map(),
+    counts = new Map();
+  for (const x of historyList.slice().reverse()) {
+    const id = x.snapshot?.origin ?? x.start;
+    best.set(id, Math.max(best.get(id) ?? 0, x.score));
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  const paused = drafts
+    .map(
+      (d, i) =>
+        '<div class="assignment"><b>' +
+        esc(d.name) +
+        " · En pausa</b>" +
+        btn("Continuar", "resumeDraft(" + i + ")") +
+        "</div>",
+    )
+    .join("");
+  return (
+    paused +
+    (historyList.length
+      ? "<p>Intentos guardados en este navegador. Al repetir un caso, conservas tus notas anteriores.</p>"
+      : "Termina un caso para ver tu primera nota.") +
+    historyList
+      .map((x, i) => {
+        const a = x.snapshot,
+          id = a?.origin ?? x.start,
+          attempt = counts.get(id);
+        counts.set(id, attempt - 1);
+        return `<div class="box"><div class="row wrap"><h3>${esc(x.name)}</h3><b class="end purple">${x.score} / 20</b></div><p>${new Date(a?.done || x.start).toLocaleString("es-PE")}${a ? " · Caso #" + a.num + " · Intento " + attempt + " · Mejor nota " + best.get(id) + "/20" : ""}</p>${a ? '<div class="row wrap footer">' + btn("Ver intento", "openAttempt(" + i + ")", "primary") + btn("Volver a intentar", "retry(" + i + ")") + "</div>" : "<small>Registro antiguo. Solo se guardó la nota.</small>"}</div>`;
+      })
+      .join("")
+  );
+}
+function openAttempt(i) {
+  activeCase = s;
+  const entry = historyList[i];
+  s = structuredClone(entry.snapshot);
+  fields = [];
+  try {
+    $("main").innerHTML =
+      `<div class="heading row">${btn("← Mi progreso", "navigate(2)")}<h2>Intento guardado · ${entry.score}/20</h2>${btn("Volver a intentar", "retry(" + i + ")", "primary end")}</div>
+ <div class="layout">${scenario()}<section class="card pad">
+ <h2>Mis respuestas</h2><p>Solo lectura · ${new Date(s.done || s.start).toLocaleString("es-PE")}</p>
+ <div class="row wrap">${btn("Ir a la solución", 'document.querySelector(".solution").scrollIntoView()', "bare purple")}</div>
+ ${s.eps.map((e, j) => `<details class="box" ${j === 0 ? "open" : ""}><summary>EP-${two(j)} · ${esc(e.name)}</summary><p>${esc(e.desc)}</p>${e.hu.map((h) => '<div class="note">' + compareHU(all().indexOf(h)) + "</div>").join("") || "<p>Sin historias</p>"}</details>`).join("")}
+ <details open><summary>Mis cálculos</summary>${names.map((name, j) => "<p>" + name + " · <b>" + esc(s.answers[j] || "—") + "</b></p>").join("")}</details>
+ <details open><summary>Mis sprints</summary>${sprintData()
+   .groups.map(
+     ({ items, total }, j) =>
+       "<p>Sprint " +
+       (j + 1) +
+       " · " +
+       total +
+       " PT · " +
+       (items.map((h) => esc(h.code)).join(", ") || "Vacío") +
+       "</p>",
+   )
+   .join("")}</details>
+ ${sprintAssessment().html}<details><summary>Ver corrección por apartado</summary>${grade().html.join("")}</details>
+ ${caseSolution()}<div class="row wrap footer">${btn("← Mi progreso", "navigate(2)")}${btn("Volver a intentar", "retry(" + i + ")", "primary")}</div></section></div>`;
+    scrollTo(0, 0);
+  } catch (error) {
+    navigate(2);
+    throw error;
+  }
+}
+function switchCase(next, remove = -1) {
+  const current = activeCase || s;
+  const pending = drafts.filter((_, i) => i !== remove);
+  if (
+    current.step !== 4 &&
+    (current.step ||
+      current.eps.length > 1 ||
+      current.eps.some((e) => e.name || e.desc || e.hu.length))
+  )
+    pending.unshift(current);
+  try {
+    localStorage.agilDrafts = JSON.stringify(pending);
+  } catch {
+    return alert(
+      "No hay espacio para guardar la práctica actual. Se conserva abierta.",
+    );
+  }
+  drafts = pending;
+  activeCase = null;
+  s = next;
+  navigate(0);
+}
+function resumeDraft(i) {
+  switchCase(drafts[i], i);
+}
+function retry(i) {
+  const a = historyList[i].snapshot;
+  const { id, num, name, role, groups, params } = structuredClone(a);
+  switchCase({
+    id,
+    num,
+    name,
+    role,
+    groups,
+    params,
+    mode: a.mode,
+    start: Date.now(),
+    origin: a.origin ?? a.start,
+    step: 0,
+    eps: [empty()],
+    answers: [],
+    seen: (activeCase || s).seen || [(activeCase || s).id],
+  });
+}
+
 function result() {
   const g = grade();
   return (
@@ -842,24 +993,26 @@ function go(i) {
   if (i === 4 && s.step !== 4) {
     if (s.mode === 2 && !confirm("¿Entregar el examen y ver las soluciones?"))
       return;
-    historyList = historyList.filter((x) => x.start !== s.start);
-    historyList.unshift({
-      start: s.start,
-      name: s.name,
-      score: grade().score,
-    });
-    localStorage.agilHistory = JSON.stringify(historyList);
     s.done = Date.now();
+    archive();
   }
   s.step = i;
   update();
   $(".steps").scrollIntoView({ block: "nearest" });
 }
+function currentRound() {
+  return (
+    JSON.parse(localStorage.agilRound || "null") || {
+      seen: s.seen || [s.id],
+      num: s.num,
+    }
+  );
+}
 function ask() {
   let d = $("dialog");
   d.innerHTML =
     "<h2>Nuevo caso</h2><p>Escenario " +
-    (s.seen?.length || 1) +
+    currentRound().seen.length +
     " de " +
     data.length +
     ' en esta ronda.</p><p>Se reemplazará el ejercicio actual. Las notas guardadas se conservarán.</p><div class="row footer">' +
@@ -869,13 +1022,17 @@ function ask() {
   d.showModal();
 }
 function generate() {
-  const seen = s.seen || [s.id];
+  const { seen, num } = currentRound();
   const round = seen.length === data.length ? [] : seen;
+  const choices = data.map((_, i) => i).filter((i) => !round.includes(i));
   const next = pick(
-    data.map((_, i) => i).filter((i) => i !== s.id && !round.includes(i)),
+    choices.length === 1
+      ? choices
+      : choices.filter((i) => i !== s.id && i !== seen.at(-1)),
   );
-  s = fresh(next, s.num + 1, s.mode);
+  s = fresh(next, num + 1, s.mode);
   s.seen = [...round, next];
+  localStorage.agilRound = JSON.stringify({ seen: s.seen, num: s.num });
   $("dialog").close();
   update();
   scrollTo(0, 0);
@@ -893,7 +1050,7 @@ function draw() {
     .map((x, i) =>
       btn(
         icon(["play", "book", "chart"][i]) + x,
-        "page=" + i + ";draw()",
+        "navigate(" + i + ")",
         page === i ? "active" : "",
       ),
     )
@@ -903,20 +1060,7 @@ function draw() {
       '<div class="heading"><h1>' +
       ["", "Guía de estudio", "Mi progreso"][page] +
       '</h1></div><div class="card pad">' +
-      (page === 2
-        ? historyList
-            .map(
-              (x) =>
-                "<p>" +
-                new Date(x.start).toLocaleDateString("es-PE") +
-                " · " +
-                x.name +
-                " <b>" +
-                x.score +
-                "/20</b></p>",
-            )
-            .join("") || "Termina un caso para ver tu primera nota."
-        : guide()) +
+      (page === 2 ? progress() : guide()) +
       "</div>";
     return;
   }
@@ -1684,5 +1828,12 @@ function caseSolution() {
  <p>Tu distribución se evalúa por las reglas del ejercicio. Puede haber varios repartos correctos.</p></section>`;
 }
 
+const previous = historyList.find((x) => x.start === s.start);
+if (s.step === 4 && previous && !previous.snapshot) {
+  previous.snapshot = structuredClone(s);
+  try {
+    localStorage.agilHistory = JSON.stringify(historyList);
+  } catch {}
+}
 draw();
 setInterval(tick, 1000);
