@@ -437,6 +437,38 @@
         font-size: 23px;
       }
     }
+    .lesson {
+      max-width: 800px;
+      margin: auto;
+    }
+    .lesson h2 {
+      margin: 24px 0 10px;
+    }
+    .lesson summary::before {
+      content: "+";
+      font-size: 18px;
+    }
+    .lesson details[open] > summary::before {
+      content: "−";
+    }
+    .lesson summary {
+      min-height: 36px;
+    }
+    .lesson .box details {
+      border-top: 1px solid #e3e4ef;
+      padding-top: 10px;
+    }
+    .lesson .box details:last-child {
+      margin-bottom: 0;
+    }
+    .lesson .note p {
+      color: #393953;
+    }
+    .lesson ~ details,
+    .lesson ~ p {
+      max-width: 800px;
+      margin: 16px auto;
+    }
   </style>
   <header>
     <div>

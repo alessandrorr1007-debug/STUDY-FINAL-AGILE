@@ -665,8 +665,177 @@ function tick() {
       Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   }
 }
+function workedExample() {
+  const groups = [
+    [
+      "Encontrar una sala",
+      "Lucía busca una sala para seis personas el viernes de 10 a 12. Quiere ver solo las salas libres durante esas dos horas y consultar qué equipos tiene cada una antes de elegir.",
+      "Buscar y consultar detalles ayudan a decidir qué sala sirve. Aún no se ha reservado nada.",
+      [
+        [
+          "Buscar salas disponibles",
+          8,
+          "filtrar salas por fecha, horario y capacidad para reunir a todo mi equipo",
+          "una sala de seis plazas ocupada de 11 a 12",
+          "busco para seis personas de 10 a 12",
+          "esa sala queda fuera de los resultados",
+        ],
+        [
+          "Consultar equipamiento",
+          5,
+          "consultar el equipamiento de una sala para saber si puedo proyectar mi presentación",
+          "una sala con proyector y sin pizarra",
+          "abro su ficha",
+          "veo el proyector y la pizarra figura como no disponible",
+        ],
+      ],
+    ],
+    [
+      "Gestionar reservas",
+      "Una vez elegida la sala, Lucía necesita reservarla. Si otra persona se adelanta, el sistema debe impedir una doble reserva. Si cambia la reunión, Lucía quiere moverla sin perder el horario original si el nuevo está ocupado. También puede cancelar hasta dos horas antes del inicio para liberar la sala.",
+      "Reservar, cambiar y cancelar son acciones distintas sobre una misma reserva. Las condiciones de tiempo y disponibilidad se convierten en criterios.",
+      [
+        [
+          "Reservar una sala",
+          8,
+          "reservar la sala elegida para asegurar el espacio de la reunión",
+          "dos solicitudes para la misma sala y horario",
+          "la primera se confirma",
+          "la segunda se rechaza y solo existe una reserva",
+        ],
+        [
+          "Cancelar una reserva",
+          5,
+          "cancelar mi reserva para liberar una sala que ya no usaré",
+          "una reunión a las 10 y una antelación mínima de dos horas",
+          "cancelo a las 8 en punto",
+          "la reserva se cancela y la sala vuelve a estar disponible",
+        ],
+        [
+          "Cambiar el horario",
+          8,
+          "cambiar la hora de mi reserva para adaptarme a la agenda del equipo",
+          "una reserva confirmada y un nuevo horario ocupado",
+          "intento mover la reunión a ese horario",
+          "el cambio se rechaza y conservo mi reserva original",
+        ],
+      ],
+    ],
+    [
+      "Controlar el acceso",
+      "Para entrar sin rellenar formularios, Lucía necesita mostrar un código QR de su reserva. La persona de recepción debe poder validarlo solo durante el horario reservado y registrar la salida para saber quién sigue en el local. Al cierre, necesita consultar la lista de personas que aún no han salido.",
+      "Aquí cambia el objetivo y también el actor. Lucía necesita entrar y recepción necesita controlar la ocupación.",
+      [
+        [
+          "Mostrar el pase",
+          5,
+          "mostrar el QR de mi reserva para identificarme al entrar",
+          "una reserva confirmada",
+          "abro mi pase",
+          "veo el código QR asociado a esa reserva",
+        ],
+        [
+          "Validar el acceso",
+          8,
+          "validar el QR para permitir el ingreso en el horario autorizado",
+          "un pase de 10 a 12",
+          "lo escaneo a las 9:59",
+          "el sistema rechaza el ingreso",
+        ],
+        [
+          "Registrar la salida",
+          3,
+          "registrar la salida de un visitante para mantener la ocupación al día",
+          "un visitante que ha ingresado",
+          "confirmo su salida",
+          "deja de figurar como presente",
+        ],
+        [
+          "Consultar personas presentes",
+          3,
+          "consultar quién sigue dentro para revisar el local antes de cerrar",
+          "dos personas que ingresaron y una de ellas ya salió",
+          "consulto la lista",
+          "solo aparece quien continúa dentro",
+        ],
+      ],
+    ],
+  ];
+  let n = 0;
+  const points = groups.flatMap((g) => g[3].map((h) => h[1]));
+  const total = points.reduce((a, b) => a + b, 0);
+  const steps = [
+    [
+      "Puntos del proyecto",
+      points.join(" + ") + " = " + total + " pt",
+      "Suma las HU una sola vez. Las épicas agrupan ese trabajo.",
+    ],
+    [
+      "Capacidad del equipo",
+      "2 × 5 × 7 = 70 días-persona",
+      "Cada integrante aporta diez días laborables por sprint antes de aplicar la disponibilidad.",
+    ],
+    [
+      "Velocidad teórica",
+      "70 ÷ 2 = 35 pt por sprint",
+      "En este ejercicio, cada punto requiere dos días-persona.",
+    ],
+    [
+      "Velocidad ajustada",
+      "35 × 0,80 = 28 pt por sprint",
+      "Aplica el 80 % una sola vez.",
+    ],
+    [
+      "Sprints necesarios",
+      total + " ÷ 28 ≈ 1,89 → 2 sprints",
+      "Redondea hacia arriba. Al terminar el primer sprint todavía queda trabajo.",
+    ],
+    [
+      "Duración",
+      "2 × 2 = 4 semanas",
+      "Multiplica el número de sprints completos por las semanas de cada uno.",
+    ],
+    [
+      "Costo del equipo",
+      "4 × 7 × S/ 800 = S/ 22 400",
+      "El costo se cobra por persona y semana. Se cuentan las cuatro semanas completas.",
+    ],
+  ];
+  return `<section class="lesson"><h4>CASO RESUELTO · PASO A PASO</h4>
+  <h2>Espacio Norte · Alquiler de salas</h2>
+  <p>Lee el caso e intenta reconocer qué necesita cada persona. Luego abre cada historia para comparar tu respuesta.</p>
+  <div class="box"><h3>Enunciado</h3><p>Espacio Norte alquila salas de reuniones. Hasta ahora recibe solicitudes por teléfono y anota las reservas en una hoja compartida. Tras asignar la misma sala a dos equipos, la encargada decide ofrecer una web.</p>
+  ${groups.map((g) => "<p>" + g[1] + "</p>").join("")}
+  <p><b>Datos del proyecto.</b> El equipo tiene 7 personas y trabaja 5 días por semana en sprints de 2 semanas, con un 80 % de disponibilidad. Cada persona cuesta S/ 800 por semana. Para este ejercicio se considera que 1 punto equivale a 2 días-persona.</p></div>
+  <h2>1. Identifica las épicas</h2><p>Busca el objetivo que comparten varias acciones. Esta es una forma de agruparlas.</p>
+  ${groups.map(([name, , why], i) => `<div class="note"><b>EP-${two(i)} · ${name}</b><p>${why}</p></div>`).join("")}
+  <h2>2. Redacta las historias de usuario</h2>
+  <p>Fíjate en «solo las salas libres durante esas dos horas». La acción es buscar. La palabra «solo» te da una regla que puedes comprobar con una sala ocupada durante parte de la reunión.</p>
+  <p>Las prioridades y los puntos son una propuesta. En este ejemplo el equipo prioriza evitar reservas duplicadas y controlar el ingreso.</p>
+  ${groups
+    .map(
+      ([name, , , stories], i) =>
+        `<div class="box"><h3>EP-${two(i)} · ${name}</h3>${stories
+          .map(([title, pts, want, given, when, then]) => {
+            let j = n++;
+            return `<details ${j === 0 ? "open" : ""}><summary>HU-${two(j)} · ${title} · ${pts} pt</summary>
+    <p class="muted">Prioridad ${[0, 2, 5, 6].includes(j) ? "alta" : "media"} · Complejidad ${pts === 8 ? "alta" : pts === 5 ? "media" : "baja"}</p>
+    <p><b>Como</b> ${j < 6 ? "clienta" : "recepcionista"}, <b>quiero</b> ${want.replace(" para ", " <b>para</b> ")}.</p>
+    <p><b>Criterio de aceptación</b></p><p>Dado que hay ${given}, cuando ${when}, entonces ${then}.</p>
+    ${j === 3 ? "<p>Si intento cancelar a las 8:01, la solicitud se rechaza y la reserva sigue activa.</p>" : ""}</details>`;
+          })
+          .join("")}</div>`,
+    )
+    .join("")}
+  <h2>3. Calcula el plazo y el costo</h2>
+  ${steps.map(([name, formula, why], i) => `<details class="note" open><summary>${i + 1}. ${name}</summary><p><b>${formula}</b></p><p>${why}</p></details>`).join("")}
+  <h3>¿Cómo repartirías las historias?</h3><p>Una opción es incluir las HU-01 a HU-04 en el primer sprint (26 puntos) y las HU-05 a HU-09 en el segundo (27 puntos). Ambos quedan dentro del límite de 28 sin dividir historias.</p>
+  <div class="line"></div><h2>Conceptos para repasar</h2></section>`;
+}
+
 function guide() {
   return (
+    workedExample() +
     [
       "Épicas",
       "Historias de usuario",
@@ -690,7 +859,8 @@ function guide() {
           ][i] +
           "</p></details>",
       )
-      .join("") + disclaimer
+      .join("") +
+    disclaimer
   );
 }
 
