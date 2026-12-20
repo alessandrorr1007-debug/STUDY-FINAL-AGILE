@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>AgileLab · Simulador</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f7fc;
+      color: #202039;
+      font:
+        15px "Segoe UI",
+        Arial,
+        sans-serif;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #e6e5f0;
+    }
+    header > div,
+    main {
+      max-width: 1240px;
+      margin: auto;
+      padding: 0 36px;
+    }
+    header > div,
+    .row,
+    nav,
+    button,
+    .logo,
+    .tag,
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    header > div {
+      height: 76px;
+      gap: 60px;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -1px;
+    }
+    .logo b,
+    h4,
+    nav .active,
+    .purple {
+      color: #6943e9;
+    }
+    nav {
+      height: 100%;
+      gap: 24px;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #dcddea;
+      border-radius: 10px;
+      padding: 12px 15px;
+      min-width: 0;
+    }
+    button,
+    select,
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    button {
+      justify-content: center;
+    }
+    button:hover,
+    summary:hover {
+      color: #633deb;
+      background: #f4f1ff;
+    }
+    nav button,
+    .bare {
+      background: none;
+      border: 0;
+      color: #63667b;
+      padding: 8px;
+    }
+    nav button {
+      height: 100%;
+      border-radius: 0;
+      border-bottom: 3px solid transparent;
+      padding-top: 12px;
+    }
+    nav .active {
+      border-color: #7044eb;
+    }
+    .end {
+      margin-left: auto;
+    }
+    .avatar {
+      background: #eae4ff;
+      color: #6544d9;
+      border-radius: 50%;
+      padding: 11px;
+      font-weight: 700;
+    }
+    .primary {
+      background: #6842e8;
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 3px 6px #5636bb20;
+    }
+    .primary:hover {
+      background: #5431c8;
+      color: white;
+    }
+    svg {
+      flex-shrink: 0;
+    }
+    .heading {
+      margin: 36px 0 26px;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    h1,
+    h2,
+    h3,
+    p,
+    h4 {
+      margin: 0;
+    }
+    h1 {
+      font-size: 32px;
+      letter-spacing: -1.2px;
+    }
+    h2 {
+      font-size: 23px;
+      letter-spacing: -0.65px;
+    }
+    h3 {
+      font-size: 17px;
+    }
+    p {
+      line-height: 1.65;
+      color: #51556b;
+      margin-top: 9px;
+    }
+    small,
+    .muted {
+      color: #70748a;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .heading p {
+      margin-top: 4px;
+      color: #70748a;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 40fr 60fr;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 60px;
+    }
+    .card {
+      background: white;
+      border: 1px solid #e3e4ef;
+      border-radius: 19px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px #29224b06;
+    }
+    .hero {
+      height: 153px;
+      background: linear-gradient(115deg, #f1edff, #ddd7ff);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      flex-direction: column;
+      padding: 24px;
+    }
+    .hero svg {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 47%;
+    }
+    .hero h2 {
+      max-width: 58%;
+      font-size: 26px;
+      margin-top: 11px;
+      z-index: 1;
+    }
+    .tag,
+    h4 {
+      font-size: 12px;
+      letter-spacing: 1px;
+      font-weight: 750;
+      color: #6640ce;
+    }
+    .pad {
+      padding: 25px 27px;
+    }
+    .line {
+      border-top: 1px solid #e9e9f2;
+      margin: 22px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 12px;
+    }
+    .stat {
+      gap: 11px;
+    }
+    .tile {
+      background: #f2efff;
+      color: #7048e8;
+      padding: 10px;
+      border-radius: 11px;
+      display: flex;
+    }
+    .stat small {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .steps {
+      display: flex;
+      align-items: center;
+      padding: 21px 26px;
+      border-bottom: 1px solid #e7e8f1;
+      gap: 10px;
+    }
+    .steps button {
+      padding: 0;
+      border: 0;
+      color: #797c91;
+      font-size: 13px;
+    }
+    .steps span {
+      background: #f1f2f8;
+      border-radius: 50%;
+      width: 29px;
+      line-height: 29px;
+    }
+    .steps .active {
+      color: #673fe4;
+    }
+    .active span {
+      background: #6942ea;
+      color: white;
+    }
+    .steps i {
+      height: 1px;
+      background: #dfe0ec;
+      flex: 1;
+    }
+    .box {
+      border: 1px solid #e1e2ee;
+      border-radius: 13px;
+      padding: 18px;
+      margin: 20px 0 14px;
+      background: #fafaff;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-top: 15px;
+    }
+    input,
+    textarea,
+    label select {
+      display: block;
+      width: 100%;
+      font-weight: 400;
+      margin-top: 7px;
+      font-size: 14px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+    }
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: 2px solid #ae9aff;
+    }
+    ::placeholder {
+      color: #9497aa;
+    }
+    .dash {
+      width: 100%;
+      border: 1.5px dashed #b6a3fa;
+      color: #6842df;
+      background: #fcfbff;
+    }
+    .footer {
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+    .note {
+      background: #f3f0ff;
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+      line-height: 1.55;
+    }
+    .good {
+      color: #167356;
+    }
+    .bad {
+      color: #ac491d;
+    }
+    .box .bare {
+      padding: 2px;
+    }
+    .wrap {
+      flex-wrap: wrap;
+    }
+    details {
+      margin: 16px 0;
+    }
+    summary {
+      color: #6640ce;
+    }
+    dialog {
+      border: none;
+      border-radius: 17px;
+      width: min(430px, 94vw);
+      padding: 26px;
+    }
+    dialog::backdrop {
+      background: #16133266;
+    }
+    .mode {
+      position: relative;
+    }
+    .mode select {
+      padding-left: 40px;
+    }
+    .mode svg {
+      position: absolute;
+      left: 13px;
+      color: #6842df;
+    }
+    .score {
+      font-size: 34px;
+      color: #6640ce;
+      font-weight: 750;
+    }
+    @media (max-width: 1000px) {
+      header > div,
+      main {
+        padding: 0 16px;
+      }
+      .layout {
+        grid-template-columns: 1fr 1.25fr;
+        gap: 14px;
+      }
+      .pad,
+      .steps {
+        padding: 18px;
+      }
+      .steps button {
+        flex-direction: column;
+      }
+      .heading > div:first-child {
+        width: 100%;
+      }
+      .heading .end {
+        margin: 0;
+      }
+    }
+    @media (max-width: 800px) {
+      .layout {
+        display: block;
+      }
+      .card {
+        margin-bottom: 18px;
+      }
+      header > div {
+        height: auto;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding-top: 12px;
+      }
+      nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 0;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 10px 2px;
+      }
+      .heading {
+        margin: 22px 0;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 27px;
+      }
+      .heading button,
+      .mode select {
+        font-size: 13px;
+        padding-right: 8px;
+      }
+      .hero svg {
+        max-width: 220px;
+      }
+      .steps {
+        gap: 4px;
+        padding: 16px 10px;
+      }
+      .steps button {
+        font-size: 12px;
+      }
+      .stat {
+        font-size: 13px;
+        gap: 6px;
+      }
+      .tile {
+        padding: 7px;
+      }
+      .footer button {
+        padding: 11px 8px;
+      }
+      .hero h2 {
+        font-size: 23px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <div class="logo">
+        <svg width="36" height="38" viewBox="0 0 36 38" fill="#6942ea">
+          <path
+            d="M1 10 18 1 35 10 18 19Z M1 15 18 24 35 15V21L18 30 1 21Z M1 25 18 34 35 25V29L18 38 1 29Z"
+          /></svg
+        ><span>Agile<b>Lab</b></span>
+      </div>
+      <nav></nav>
+      <div class="end avatar">AL</div>
+    </div>
+  </header>
+  <main></main>
+  <dialog></dialog>
+  <script src="app.js"></script>
+</html>
