@@ -147,10 +147,10 @@ function fresh(id, num, mode = 0) {
         ? [7, 2, 5, 80, 2, 800]
         : [
             pick([4, 5, 6, 7, 8]),
-            pick([1, 2, 3]),
+            2,
             5,
             pick([70, 75, 80, 90]),
-            pick([1, 2]),
+            2,
             pick([600, 750, 800, 900]),
           ],
     groups: [
@@ -308,6 +308,16 @@ function scenario() {
   let [n, w, d, f, r, c] = s.params;
   return `<aside class="card"><div class="hero">${art()}<div class="tag">CASO #${String(s.num).padStart(2, "0")}</div><h2>${s.name}</h2></div><div class="pad"><h3 class="row">${icon("file")} Enunciado</h3>${narrative(s)}<div class="line"></div><h3 class="row">${icon("chart")} Datos del proyecto</h3><br><div class="grid">${[n + " personas", w + (w === 1 ? " semana" : " semanas"), d + " días/semana", f + " %", r + (r === 1 ? " día-persona" : " días-persona"), "S/ " + c + " / semana"].map((v, i) => `<div class="row stat"><div class="tile">${icon(["users", "cal", "clock", "percent", "layers", "coin"][i])}</div><div><small>${labels[i]}</small><b>${v}</b></div></div>`).join("")}</div></div></aside>`;
 }
+const byPriority = (a, b) => b.priority - a.priority;
+const fibonacci = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144];
+for (const e of s.eps) {
+  for (const h of e.hu) {
+    h.priority =
+      { Alta: 4, Media: 3, Baja: 1 }[h.priority] ?? Number(h.priority);
+    delete h.level;
+  }
+  e.hu.sort(byPriority);
+}
 const all = () => s.eps.flatMap((e) => e.hu),
   two = (i) => String(i + 1).padStart(2, "0");
 function field(o, k, title, ph, rows = 0, opts) {
@@ -348,6 +358,15 @@ document.oninput = (e) => {
   if (pair) {
     let [obj, k] = pair;
     obj[k] = e.target.value;
+    if (k === "priority") {
+      s.eps.find((ep) => ep.hu.includes(obj)).hu.sort(byPriority);
+      update();
+      const index = fields.findIndex(
+        ([h, key]) => h === obj && key === "priority",
+      );
+      document.querySelector('[data-id="' + index + '"]').focus();
+      return;
+    }
     save();
     if (feedback) {
       feedback = false;
@@ -388,20 +407,22 @@ function epics() {
   );
 }
 function stories() {
-  return s.eps
-    .map(
-      (e, i) =>
-        `<div class="line"></div><h3>EP-${two(i)} · ${esc(e.name)}</h3>${e.hu.map((h, j) => `<div class="box"><div class="row"><h4>HISTORIA ${j + 1}</h4>${del(i, j)}</div><div class="grid">${field(h, "code", "Código", "HU-01")}${field(h, "title", "Título", "Acción del usuario")}</div>${field(h, "desc", "Descripción", "Como … quiero … para …", 3)}<div class="grid">${field(h, "priority", "Prioridad", "", 0, ["Alta", "Media", "Baja"])}${field(h, "level", "Complejidad", "", 0, ["Baja", "Media", "Alta"])}</div>${field(h, "pts", "Puntos de historia", "", 0, [1, 2, 3, 5, 8, 13, 21])}${field(h, "criteria", "Criterios de aceptación", "Dado que … cuando … entonces …", 3)}</div>`).join("")}<br>${btn(icon("plus") + "Añadir HU a EP-" + two(i), "addHU(" + i + ")", "dash")}`,
-    )
-    .join("");
+  return (
+    '<div class="note"><b>Prioridad</b> · 4 es la más alta y 1 la más baja. Las HU se ordenan dentro de cada épica al cambiarla.<p><b>Puntos de historia (PT)</b> · Estima la dificultad con Fibonacci. Una historia puede ser urgente y sencilla.</p></div>' +
+    s.eps
+      .map(
+        (e, i) =>
+          `<div class="line"></div><h3>EP-${two(i)} · ${esc(e.name)}</h3>${e.hu.map((h, j) => `<div class="box"><div class="row"><h4>HISTORIA ${j + 1}</h4>${del(i, j)}</div><div class="grid">${field(h, "code", "Código", "HU-01")}${field(h, "title", "Título", "Acción del usuario")}</div>${field(h, "desc", "Descripción", "Como … quiero … para …", 3)}<div class="grid">${field(h, "priority", "Prioridad (4 = máxima)", "", 0, [4, 3, 2, 1])}${field(h, "pts", "Complejidad (PT)", "", 0, fibonacci)}</div>${field(h, "criteria", "Criterios de aceptación", "Dado que … cuando … entonces …", 3)}</div>`).join("")}<br>${btn(icon("plus") + "Añadir HU a EP-" + two(i), "addHU(" + i + ")", "dash")}`,
+      )
+      .join("")
+  );
 }
 function addHU(i) {
   let n = 0;
   while (all().some((h) => h.code === "HU-" + two(n))) n++;
   s.eps[i].hu.push({
     code: "HU-" + two(n),
-    priority: "Media",
-    level: "Baja",
+    priority: 1,
     pts: 1,
   });
   update();
@@ -430,6 +451,7 @@ function calc() {
     [p, cap, v, z, t, l, l * n * c],
     [
       all()
+        .sort(byPriority)
         .map((h) => h.pts)
         .join(" + "),
       [w, d, n].join(" × "),
@@ -441,13 +463,31 @@ function calc() {
     ],
   ];
 }
+function backlog(rows) {
+  return (
+    '<div class="note backlog"><b>Backlog por prioridad</b>' +
+    rows
+      .sort(byPriority)
+      .map(
+        (h) =>
+          "<p><b>Prioridad " +
+          h.priority +
+          "</b> · " +
+          esc(h.code) +
+          " · " +
+          esc(h.title) +
+          " · <b>" +
+          Number(h.pts) +
+          " PT</b></p>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function math() {
   return (
-    '<div class="note">' +
-    all()
-      .map((h) => esc(h.code) + " · " + h.pts + " pt")
-      .join(" &nbsp; | &nbsp; ") +
-    "</div>" +
+    backlog(all()) +
+    "<p>Suma únicamente los PT. Acuerdos del equipo para este caso (días-persona por PT y semanas por sprint) disponibles en Datos del proyecto.</p>" +
     names
       .map((x, i) => field(s.answers, i, i + 1 + ". " + x, "Escribe un número"))
       .join("")
@@ -545,7 +585,7 @@ function grade() {
   };
 }
 const disclaimer =
-  '<p class="muted">La revisión del texto es orientativa. Busca palabras clave y formatos, y puede omitir sinónimos o aceptar respuestas incompletas. Prioridad, complejidad y puntos son decisiones tuyas.</p>';
+  '<p class="muted">La revisión del texto es orientativa. Busca palabras clave y formatos, y puede omitir sinónimos o aceptar respuestas incompletas. Tú asignas la prioridad y los puntos de historia.</p>';
 function result() {
   const g = grade();
   return (
@@ -762,7 +802,19 @@ function workedExample() {
     ],
   ];
   let n = 0;
-  const points = groups.flatMap((g) => g[3].map((h) => h[1]));
+  const priorities = [4, 3, 4, 3, 2, 2, 2, 1, 1];
+  const rows = groups
+    .flatMap((g) => g[3])
+    .map(([title, pts], i) => ({
+      title,
+      pts,
+      code: "HU-" + two(i),
+      priority: priorities[i],
+    }));
+  const points = rows
+    .slice()
+    .sort(byPriority)
+    .map((h) => h.pts);
   const total = points.reduce((a, b) => a + b, 0);
   const steps = [
     [
@@ -783,7 +835,7 @@ function workedExample() {
     [
       "Velocidad ajustada",
       "35 × 0,80 = 28 pt por sprint",
-      "Aplica el 80 % una sola vez.",
+      "El factor de disponibilidad es 80 ÷ 100 = 0,80. Aplícalo una sola vez a la velocidad teórica.",
     ],
     [
       "Sprints necesarios",
@@ -811,15 +863,15 @@ function workedExample() {
   ${groups.map(([name, , why], i) => `<div class="note"><b>EP-${two(i)} · ${name}</b><p>${why}</p></div>`).join("")}
   <h2>2. Redacta las historias de usuario</h2>
   <p>Fíjate en «solo las salas libres durante esas dos horas». La acción es buscar. La palabra «solo» te da una regla que puedes comprobar con una sala ocupada durante parte de la reunión.</p>
-  <p>Las prioridades y los puntos son una propuesta. En este ejemplo el equipo prioriza evitar reservas duplicadas y controlar el ingreso.</p>
+  <p>La prioridad indica qué hacer primero. Ordena las HU de 4 a 1. Los puntos de historia (PT) estiman la complejidad con Fibonacci (0, 1, 1, 2, 3, 5, 8, 13, 21…). Cada número se obtiene sumando los dos anteriores. El selector muestra el 1 una sola vez. Estas estimaciones son un ejemplo.</p>
   ${groups
     .map(
       ([name, , , stories], i) =>
         `<div class="box"><h3>EP-${two(i)} · ${name}</h3>${stories
           .map(([title, pts, want, given, when, then]) => {
             let j = n++;
-            return `<details ${j === 0 ? "open" : ""}><summary>HU-${two(j)} · ${title} · ${pts} pt</summary>
-    <p class="muted">Prioridad ${[0, 2, 5, 6].includes(j) ? "alta" : "media"} · Complejidad ${pts === 8 ? "alta" : pts === 5 ? "media" : "baja"}</p>
+            return `<details ${j === 0 ? "open" : ""}><summary>HU-${two(j)} · ${title} · Prioridad ${priorities[j]} · ${pts} PT</summary>
+    <p class="muted">Prioridad ${priorities[j]} · Complejidad estimada de ${pts} PT</p>
     <p><b>Como</b> ${j < 6 ? "clienta" : "recepcionista"}, <b>quiero</b> ${want.replace(" para ", " <b>para</b> ")}.</p>
     <p><b>Criterio de aceptación</b></p><p>Dado que hay ${given}, cuando ${when}, entonces ${then}.</p>
     ${j === 3 ? "<p>Si intento cancelar a las 8:01, la solicitud se rechaza y la reserva sigue activa.</p>" : ""}</details>`;
@@ -827,9 +879,9 @@ function workedExample() {
           .join("")}</div>`,
     )
     .join("")}
-  <h2>3. Calcula el plazo y el costo</h2>
+  <h2>3. Ordena el backlog</h2><p>Primero van las HU de prioridad 4, después las de 3, 2 y 1. Cancelar una reserva (prioridad 3, 5 PT) va antes que cambiar el horario (prioridad 2, 8 PT), aunque requiera menos esfuerzo. En los empates conservamos el orden previo.</p>${backlog(rows)}<h2>4. Calcula el plazo y el costo</h2><p>El equipo acordó que cada sprint dura 2 semanas y 1 PT equivale a 2 días-persona. Son datos de partida. Los 53 PT salen de sumar las nueve historias y pueden cambiar en otros casos.</p>
   ${steps.map(([name, formula, why], i) => `<details class="note" open><summary>${i + 1}. ${name}</summary><p><b>${formula}</b></p><p>${why}</p></details>`).join("")}
-  <h3>¿Cómo repartirías las historias?</h3><p>Una opción es incluir las HU-01 a HU-04 en el primer sprint (26 puntos) y las HU-05 a HU-09 en el segundo (27 puntos). Ambos quedan dentro del límite de 28 sin dividir historias.</p>
+  <h3>¿Cómo repartirías las historias?</h3><p>Una opción es incluir las HU-01, HU-03, HU-02 y HU-04 en el primer sprint (8 + 8 + 5 + 5 = 26 PT) y las HU-05 a HU-09 en el segundo (8 + 5 + 8 + 3 + 3 = 27 PT). Ambos quedan dentro del límite de 28 sin dividir historias.</p>
   <div class="line"></div><h2>Conceptos para repasar</h2></section>`;
 }
 
