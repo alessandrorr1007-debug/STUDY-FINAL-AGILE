@@ -491,6 +491,8 @@ function assignSprint(index, value) {
   document.getElementById("assign" + index).focus({ preventScroll: true });
   window.scrollTo(0, y);
 }
+const sprintRubric =
+  "Ganas hasta 1 punto según la proporción de HU asignadas. Cuando todas tengan sprint, puedes ganar 1 punto por respetar la prioridad, 1 por usar la velocidad correcta sin excederla y 1 por usar sprints consecutivos desde el primero.";
 function sprintBoard() {
   const { rows, groups, v } = sprintData();
   const target = Number(s.answers[4]);
@@ -505,6 +507,9 @@ function sprintBoard() {
       ? " · Previsión de " + target + " sprints"
       : "") +
     "</p></div>" +
+    "<details><summary>Cómo ganar los 4 puntos de Sprints</summary><p>" +
+    sprintRubric +
+    "</p></details>" +
     rows
       .map(
         (h, i) =>
@@ -564,10 +569,34 @@ function sprintBoard() {
     "</div>"
   );
 }
-function sprintFeedback() {
+function sprintAssessment() {
   const { rows, groups, v } = sprintData();
   const errors = [];
   const correct = calc()[0][3];
+  const assigned = rows.filter((h) => h.sprint).length;
+  const complete = assigned > 0 && assigned === rows.length;
+  const ordered = !rows.some((h) =>
+    rows.some((x) => x.priority > h.priority && x.sprint > h.sprint),
+  );
+  const capacity =
+    Math.abs(v - correct) < 0.00001 && groups.every((g) => g.total <= v);
+  const noGaps = groups.every((g) => g.items.length);
+  const parts = [
+    assigned / (rows.length || 1),
+    Number(complete && ordered),
+    Number(complete && capacity),
+    Number(complete && noGaps),
+  ];
+  const points = parts.reduce((sum, n) => sum + n, 0);
+  const summary = parts
+    .map(
+      (n, i) =>
+        ["Asignación", "Prioridad", "Velocidad", "Continuidad"][i] +
+        " " +
+        Number(n.toFixed(2)) +
+        "/1",
+    )
+    .join(" · ");
   if (Math.abs(v - correct) >= 0.00001)
     errors.push(
       "Revisa Cálculos. Usaste " +
@@ -630,18 +659,27 @@ function sprintFeedback() {
         groups.length +
         ". La división por velocidad da un mínimo teórico. Revisa si puedes reagrupar las HU completas y ajusta el plazo y el costo del plan si necesitas más sprints.</p>"
       : "";
-  return (
-    '<div class="note"><b class="' +
-    (errors.length ? "bad" : "good") +
-    '">' +
-    (errors.length ? "Revisa tu distribución" : "✓ Distribución correcta") +
-    "</b>" +
-    (errors.length
-      ? errors.map((x) => '<p class="bad">' + x + "</p>").join("")
-      : "<p>Todas las HU están asignadas en orden de prioridad y cada sprint respeta la velocidad.</p>") +
-    warning +
-    "<small>Revisión independiente de la nota sobre 20.</small></div>"
-  );
+  return {
+    points,
+    html:
+      '<div class="note"><b>Sprints · ' +
+      Number(points.toFixed(2)) +
+      " / 4</b><p>" +
+      summary +
+      '</p><b class="' +
+      (errors.length ? "bad" : "good") +
+      '">' +
+      (errors.length ? "Revisa tu distribución" : "✓ Distribución correcta") +
+      "</b>" +
+      (errors.length
+        ? errors.map((x) => '<p class="bad">' + x + "</p>").join("")
+        : "<p>Todas las HU están asignadas en orden de prioridad y cada sprint respeta la velocidad.</p>") +
+      warning +
+      (complete
+        ? ""
+        : "<p>Asigna todas las HU para evaluar las tres reglas del plan.</p>") +
+      "</div>",
+  };
 }
 
 function backlog(rows) {
@@ -679,6 +717,7 @@ const norm = (x) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+const weights = [3, 5, 3, 5];
 function grade() {
   let tests = [[], [], [], []],
     add = (i, b, t) => tests[i].push([!!b, t]);
@@ -735,20 +774,21 @@ function grade() {
         esc(raw || "—"),
     );
   });
+  const plan = sprintAssessment();
   let points = tests.map(
-    (t, i) =>
-      (t.filter((x) => x[0]).length * [4, 6, 3, 7][i]) / (t.length || 1),
+    (t, i) => +((t.filter((x) => x[0]).length * weights[i]) / (t.length || 1)).toFixed(2),
   );
   return {
-    score: +points.reduce((a, b) => a + b).toFixed(1),
+    score: +(points.reduce((a, b) => a + b) + Number(plan.points.toFixed(2))).toFixed(2),
+    plan: plan.html,
     html: tests.map(
       (t, i) =>
         '<div class="note"><b>' +
         ["Épicas", "Historias", "Criterios", "Cálculos"][i] +
         " · " +
-        Number(points[i].toFixed(1)) +
+        Number(points[i].toFixed(2)) +
         " / " +
-        [4, 6, 3, 7][i] +
+        weights[i] +
         "</b>" +
         t
           .map(
@@ -774,7 +814,7 @@ function result() {
     g.score +
     " / 20</div>" +
     disclaimer +
-    sprintFeedback() +
+    g.plan +
     g.html.join("") +
     btn("Generar otro caso", "ask()", "primary")
   );
@@ -883,7 +923,7 @@ function hint() {
 function review() {
   feedback = true;
   if (s.step === 3) {
-    $("#check").innerHTML = sprintFeedback();
+    $("#check").innerHTML = sprintAssessment().html;
     return;
   }
   let a = grade().html;
@@ -898,6 +938,61 @@ function tick() {
       Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   }
 }
+function sprintLesson(rows) {
+  const ordered = rows.slice().sort(byPriority);
+  const limit = 28;
+  let free = limit,
+    sprint = 1;
+  const moves = ordered
+    .map((h) => {
+      let change = "";
+      if (h.pts > free) {
+        change =
+          '<div class="note"><b>¿Por qué abrir otro sprint?</b><p>Quedan ' +
+          free +
+          " PT y " +
+          h.code +
+          " necesita " +
+          h.pts +
+          " PT. Ninguna otra HU de esa prioridad cabe. Deja esos " +
+          free +
+          " PT libres y abre el sprint siguiente con los 28 PT disponibles de nuevo.</p></div>";
+        sprint++;
+        free = limit;
+      }
+      const before = free;
+      free -= h.pts;
+      return (
+        change +
+        '<div class="assignment"><div><b>Sprint ' +
+        sprint +
+        " · " +
+        h.code +
+        "</b><br>" +
+        h.title +
+        " · Prioridad " +
+        h.priority +
+        '</div><b class="purple">' +
+        before +
+        " − " +
+        h.pts +
+        " = " +
+        free +
+        " PT libres</b></div>"
+      );
+    })
+    .join("");
+  return (
+    "<h2>5. Distribuye las HU entre sprints</h2><h3>Ordena y fija el límite</h3><p>Empieza con las historias de prioridad 4 y sigue con 3, 2 y 1. Dentro de una misma prioridad puedes cambiar el orden. La velocidad ajustada te da 28 PT por sprint. Para decidir si cabe una HU, usa sus PT.</p><h3>Resta los puntos de cada historia</h3><p>En la pestaña Sprints, elige Sprint 1 junto a HU-01. Ocupa 8 PT, así que quedan 20. Repite la operación con cada fila y comprueba el saldo.</p>" +
+    moves +
+    "<h3>Comprueba el resultado</h3><p>El sprint 1 usa 26 de 28 PT y el sprint 2 usa 27 de 28 PT. Las nueve HU suman 53 PT y aparecen una sola vez. Los 3 PT libres se reparten entre los dos sprints. No se acumulan para aumentar la velocidad del siguiente.</p>" +
+    '<details class="note"><summary>¿Qué pasaría si adelantas la HU-05 y retrasas la HU-04?</summary><p>El sprint 1 pasaría de 26 a 29 PT porque quitarías 5 y añadirías 8. Superarías el límite por 1 PT y adelantarías una HU de prioridad 2 a una de prioridad 3. Devuelve la HU-04 al primer sprint y la HU-05 al segundo.</p></details>' +
+    "<h3>Cómo se calcula tu nota</h3><p>Épicas 3 · Historias 5 · Criterios 3 · Cálculos 5 · Sprints 4. En total puedes obtener 20 puntos.</p><p>" +
+    sprintRubric +
+    "</p>"
+  );
+}
+
 function workedExample() {
   const groups = [
     [
@@ -1074,7 +1169,7 @@ function workedExample() {
     .join("")}
   <h2>3. Ordena el backlog</h2><p>Primero van las HU de prioridad 4, después las de 3, 2 y 1. Cancelar una reserva (prioridad 3, 5 PT) va antes que cambiar el horario (prioridad 2, 8 PT), aunque requiera menos esfuerzo. En los empates conservamos el orden previo.</p>${backlog(rows)}<h2>4. Calcula el plazo y el costo</h2><p>El equipo acordó que cada sprint dura 2 semanas y 1 PT equivale a 2 días-persona. Son datos de partida. Los 53 PT salen de sumar las nueve historias y pueden cambiar en otros casos.</p>
   ${steps.map(([name, formula, why], i) => `<details class="note" open><summary>${i + 1}. ${name}</summary><p><b>${formula}</b></p><p>${why}</p></details>`).join("")}
-  <h3>¿Cómo repartirías las historias?</h3><p>Una opción es incluir las HU-01, HU-03, HU-02 y HU-04 en el primer sprint (8 + 8 + 5 + 5 = 26 PT) y las HU-05 a HU-09 en el segundo (8 + 5 + 8 + 3 + 3 = 27 PT). Ambos quedan dentro del límite de 28 sin dividir historias.</p>
+  ${sprintLesson(rows)}
   <div class="line"></div><h2>Conceptos para repasar</h2></section>`;
 }
 
@@ -1229,3 +1324,4 @@ function coverage(add) {
 
 draw();
 setInterval(tick, 1000);
+
