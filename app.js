@@ -383,7 +383,6 @@ function grade() {
       (t.filter((x) => x[0]).length * [4, 6, 3, 7][i]) / (t.length || 1),
   );
   return {
-    mathPoints: points[3],
     score: +points.reduce((a, b) => a + b).toFixed(1),
     html: tests.map(
       (t, i) =>
@@ -412,17 +411,12 @@ function grade() {
 const disclaimer =
   '<p class="muted">La revisión del texto es orientativa. Busca palabras clave y formatos, y puede omitir sinónimos o aceptar respuestas incompletas. Prioridad, complejidad y puntos son decisiones tuyas.</p>';
 function result() {
-  let ai = aiGrade(),
-    g = ai || grade();
+  const g = grade();
   return (
     '<div class="score">' +
     g.score +
     " / 20</div>" +
-    (ai
-      ? "<p>Evaluación con IA y cálculos verificados localmente.</p>"
-      : "<p>Nota local provisional. Pulsa Revisar con IA para actualizarla.</p>" +
-        disclaimer +
-        aiButton()) +
+    disclaimer +
     g.html.join("") +
     btn("Generar otro caso", "ask()", "primary")
   );
@@ -439,7 +433,7 @@ function go(i) {
     historyList.unshift({
       start: s.start,
       name: s.name,
-      score: (aiGrade() || grade()).score,
+      score: grade().score,
     });
     localStorage.agilHistory = JSON.stringify(historyList);
     s.done = Date.now();
@@ -504,7 +498,7 @@ function draw() {
   }
   let i = s.step;
   $("main").innerHTML =
-    `<div class="row heading"><div><h1>Simulador de casos</h1><p>Practica Agile Development con casos de negocio simulados.</p></div><div class="mode row end">${icon("cap")}<select aria-label="Modo" onchange="s.mode=this.selectedIndex;update()">${["Aprendizaje", "Práctica", "Examen"].map((x, j) => "<option " + (s.mode === j ? "selected" : "") + ">Modo " + x + "</option>").join("")}</select></div>${btn(icon("shuffle") + "Nuevo caso", "ask()", "primary")}</div><div class="layout">${scenario()}<section class="card"><div class="steps">${steps.map((x, j) => btn("<span>" + (j < i ? "✓" : j + 1) + "</span>" + x, "go(" + j + ")", i === j ? "active" : "")).join("<i></i>")}</div><div class="pad"><div class="row"><h2>${["Identifica las épicas", "Escribe las historias de usuario", "Planifica el proyecto", "Resultados"][i]}</h2>${s.mode === 2 ? '<b class="end" id="timer"></b>' : ""}</div><p>${["Lee el caso y agrupa las funcionalidades en grandes objetivos.", "Añade historias a cada épica y estima su esfuerzo.", "Usa tus estimaciones y los datos del proyecto. Escribe los números sin separador de miles.", "Nota orientativa del caso"][i]}</p>${[epics, stories, math, result][i]()}<div id="check"></div><div class="row footer">${i ? btn("Atrás", "go(" + (i - 1) + ")") : ""}${i < 3 && !s.mode ? btn(icon("hint") + " Pista", "hint()", "bare purple") + btn(i === 2 ? "Revisar" : "Revisión local", "review()", "bare purple") + (i < 2 ? aiButton() : "") : ""}${i < 3 ? btn((i === 2 ? "Calificar" : "Continuar") + icon("next"), "go(" + (i + 1) + ")", "primary end") : ""}</div></div></section></div>`;
+    `<div class="row heading"><div><h1>Simulador de casos</h1><p>Practica Agile Development con casos de negocio simulados.</p></div><div class="mode row end">${icon("cap")}<select aria-label="Modo" onchange="s.mode=this.selectedIndex;update()">${["Aprendizaje", "Práctica", "Examen"].map((x, j) => "<option " + (s.mode === j ? "selected" : "") + ">Modo " + x + "</option>").join("")}</select></div>${btn(icon("shuffle") + "Nuevo caso", "ask()", "primary")}</div><div class="layout">${scenario()}<section class="card"><div class="steps">${steps.map((x, j) => btn("<span>" + (j < i ? "✓" : j + 1) + "</span>" + x, "go(" + j + ")", i === j ? "active" : "")).join("<i></i>")}</div><div class="pad"><div class="row"><h2>${["Identifica las épicas", "Escribe las historias de usuario", "Planifica el proyecto", "Resultados"][i]}</h2>${s.mode === 2 ? '<b class="end" id="timer"></b>' : ""}</div><p>${["Lee el caso y agrupa las funcionalidades en grandes objetivos.", "Añade historias a cada épica y estima su esfuerzo.", "Usa tus estimaciones y los datos del proyecto. Escribe los números sin separador de miles.", "Nota orientativa del caso"][i]}</p>${[epics, stories, math, result][i]()}<div id="check"></div><div class="row footer">${i ? btn("Atrás", "go(" + (i - 1) + ")") : ""}${i < 3 && !s.mode ? btn(icon("hint") + " Pista", "hint()", "bare purple") + btn("Revisar", "review()", "bare purple") : ""}${i < 3 ? btn((i === 2 ? "Calificar" : "Continuar") + icon("next"), "go(" + (i + 1) + ")", "primary end") : ""}</div></div></section></div>`;
   tick();
 }
 function hint() {
@@ -620,138 +614,6 @@ function coverage(add) {
       return has(verbs) && (!objects || has(objects));
     });
     add(1, found, "HU sobre " + title);
-  }
-}
-
-function payload(onlyEpics) {
-  return JSON.stringify({
-    story: s.story,
-    onlyEpics,
-    eps: onlyEpics ? s.eps.map((e) => ({ name: e.name, desc: e.desc })) : s.eps,
-  });
-}
-function reportHTML(report) {
-  return ["Épicas", "Historias", "Criterios"].map((label, i) => {
-    const block = report[["epicas", "historias", "criterios"][i]];
-    if (!block) return "";
-    return (
-      '<div class="note" style="overflow-wrap:anywhere"><b>' +
-      label +
-      " · " +
-      block.points +
-      " / " +
-      [4, 6, 3][i] +
-      "</b><p>" +
-      esc(block.summary) +
-      "</p>" +
-      block.items
-        .map(
-          (x) =>
-            "<p><b>" +
-            esc(x.id) +
-            "</b> · " +
-            esc(x.feedback) +
-            "</p>" +
-            (x.example
-              ? '<p class="good"><b>Propuesta</b> ' + esc(x.example) + "</p>"
-              : ""),
-        )
-        .join("") +
-      "</div>"
-    );
-  });
-}
-function aiGrade() {
-  if (s.ai?.key !== payload(false)) return null;
-  const r = s.ai.report,
-    local = grade();
-  return {
-    score: +(
-      r.epicas.points +
-      r.historias.points +
-      r.criterios.points +
-      local.mathPoints
-    ).toFixed(1),
-    html: [...reportHTML(r), local.html[3]],
-  };
-}
-let password = "",
-  busy = false;
-function aiButton() {
-  return (
-    btn("✦ Revisar con IA", "askAI()", "purple") +
-    "<small>Envía el caso y tus respuestas de texto a Groq.</small>"
-  );
-}
-function askAI() {
-  if (busy) return;
-  if (location.protocol === "file:")
-    return alert(
-      "La IA funciona en la versión desplegada en Netlify. Aquí puedes usar la revisión local.",
-    );
-  if (password) return runAI();
-  const d = $("dialog");
-  d.innerHTML =
-    '<form><h2>Revisión con IA</h2><p>Se enviarán el enunciado y tus textos a Groq. Utiliza el plan Free de Groq para evitar cargos.</p><label>Contraseña de práctica<input required type="password" placeholder="AGILELAB_PASSWORD"></label><p class="muted">Usa tu contraseña de práctica. Nunca introduzcas la clave de Groq aquí.</p><div class="footer row"><button type="button" onclick="this.closest(&quot;dialog&quot;).close()">Cancelar</button><button class="primary">Revisar</button></div></form>';
-  d.querySelector("form").onsubmit = (e) => {
-    e.preventDefault();
-    password = d.querySelector("input").value;
-    d.close();
-    d.innerHTML = "";
-    runAI();
-  };
-  d.showModal();
-}
-async function runAI() {
-  const step = s.step,
-    id = s.start,
-    key = payload(step === 0),
-    target = $("#check");
-  const current = () =>
-    target.isConnected &&
-    s.start === id &&
-    s.step === step &&
-    payload(step === 0) === key;
-  busy = true;
-  feedback = true;
-  target.innerHTML =
-    '<p role="status">Revisando el significado y la cobertura del caso…</p>';
-  try {
-    const response = await fetch("/.netlify/functions/revisar", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + password,
-      },
-      body: key,
-      signal: AbortSignal.timeout(60000),
-    });
-    const report = await response.json();
-    if (response.status === 401) password = "";
-    if (!current()) return;
-    if (!response.ok) {
-      target.innerHTML = '<p class="bad">' + esc(report.error) + "</p>";
-      return;
-    }
-    const html = reportHTML(report).join("");
-    if (step !== 0) {
-      s.ai = { key, report };
-      save();
-    }
-    if (step === 3) {
-      const entry = historyList.find((x) => x.start === id);
-      if (entry) {
-        entry.score = aiGrade().score;
-        localStorage.agilHistory = JSON.stringify(historyList);
-      }
-      draw();
-    } else target.innerHTML = '<p class="purple">Evaluación de IA</p>' + html;
-  } catch {
-    if (current())
-      target.innerHTML =
-        '<p class="bad">No se pudo contactar con la IA. Comprueba el despliegue de Netlify o usa la revisión local.</p>';
-  } finally {
-    busy = false;
   }
 }
 
