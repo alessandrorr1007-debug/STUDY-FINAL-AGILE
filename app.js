@@ -164,6 +164,7 @@ let s = JSON.parse(localStorage.agilCase || "null") || fresh(0, 1),
   historyList = JSON.parse(localStorage.agilHistory || "[]"),
   page = 0,
   feedback = false;
+if (s.step === 3 && !(speed() > 0)) s.step = 2;
 const save = () => (localStorage.agilCase = JSON.stringify(s)),
   esc = (v) =>
     String(v ?? "")
@@ -172,7 +173,7 @@ const save = () => (localStorage.agilCase = JSON.stringify(s)),
       .replaceAll('"', "&quot;"),
   btn = (label, action, cls = "") =>
     `<button class="${cls}" onclick="${action}">${label}</button>`;
-const steps = ["Épicas", "Historias", "Cálculos", "Resultados"],
+const steps = ["Épicas", "Historias", "Cálculos", "Sprints", "Resultados"],
   labels = [
     "Equipo",
     "Duración del sprint",
@@ -463,6 +464,186 @@ function calc() {
     ],
   ];
 }
+function speed() {
+  return Number(
+    String(s.answers[3] ?? "")
+      .trim()
+      .replace(",", "."),
+  );
+}
+function sprintData() {
+  const rows = all().sort(byPriority);
+  const count = Math.max(1, ...rows.map((h) => h.sprint || 0));
+  const groups = Array.from({ length: count }, () => ({ items: [], total: 0 }));
+  for (const h of rows)
+    if (h.sprint) {
+      const group = groups[h.sprint - 1];
+      group.items.push(h);
+      group.total += Number(h.pts);
+    }
+  return { rows, groups, v: speed() };
+}
+function assignSprint(index, value) {
+  const h = all().sort(byPriority)[index];
+  h.sprint = Number(value);
+  const y = window.scrollY;
+  update();
+  document.getElementById("assign" + index).focus({ preventScroll: true });
+  window.scrollTo(0, y);
+}
+function sprintBoard() {
+  const { rows, groups, v } = sprintData();
+  const target = Number(s.answers[4]);
+  return (
+    '<div class="note"><b>Tu velocidad ajustada · ' +
+    v +
+    " PT por sprint</b><p>Asignadas " +
+    rows.filter((h) => h.sprint).length +
+    " de " +
+    rows.length +
+    (Number.isInteger(target) && target > 0
+      ? " · Previsión de " + target + " sprints"
+      : "") +
+    "</p></div>" +
+    rows
+      .map(
+        (h, i) =>
+          '<div class="assignment"><div><b>' +
+          esc(h.code) +
+          " · " +
+          esc(h.title) +
+          "</b><br><small>Prioridad " +
+          h.priority +
+          " · " +
+          h.pts +
+          ' PT</small></div><select id="assign' +
+          i +
+          '" aria-label="Sprint para ' +
+          esc(h.code) +
+          '" onchange="assignSprint(' +
+          i +
+          ',this.value)"><option value="0">Pendiente</option>' +
+          Array.from(
+            { length: Math.max(rows.length, groups.length) },
+            (_, j) =>
+              '<option value="' +
+              (j + 1) +
+              '" ' +
+              (h.sprint === j + 1 ? "selected" : "") +
+              ">Sprint " +
+              (j + 1) +
+              "</option>",
+          ).join("") +
+          "</select></div>",
+      )
+      .join("") +
+    '<div aria-live="polite">' +
+    groups
+      .map(
+        ({ items, total }, i) =>
+          '<div class="note"><b>Sprint ' +
+          (i + 1) +
+          " · " +
+          total +
+          " / " +
+          v +
+          ' PT</b><progress max="' +
+          v +
+          '" value="' +
+          total +
+          '"></progress><span class="' +
+          (total > v ? "bad" : "good") +
+          '">' +
+          (total > v ? "Exceso de " : "Libres ") +
+          Number(Math.abs(v - total).toFixed(5)) +
+          " PT</span><p>" +
+          (items.map((h) => esc(h.code)).join(" · ") || "Sin historias") +
+          "</p></div>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function sprintFeedback() {
+  const { rows, groups, v } = sprintData();
+  const errors = [];
+  const correct = calc()[0][3];
+  if (Math.abs(v - correct) >= 0.00001)
+    errors.push(
+      "Revisa Cálculos. Usaste " +
+        v +
+        " PT por sprint y los datos del equipo dan " +
+        correct +
+        " PT. Las barras usan tu valor.",
+    );
+  for (const h of rows) {
+    const code = esc(h.code || h.title || "HU sin código");
+    if (!h.sprint) errors.push(code + " sigue pendiente.");
+    if (Number(h.pts) > v)
+      errors.push(
+        code +
+          " supera la capacidad de un sprint. Verifica la velocidad o divide la HU en historias más pequeñas.",
+      );
+    const earlier = rows.find(
+      (x) => x.priority > h.priority && x.sprint > h.sprint,
+    );
+    if (h.sprint && earlier)
+      errors.push(
+        code +
+          " (prioridad " +
+          h.priority +
+          ", sprint " +
+          h.sprint +
+          ") va antes que " +
+          esc(earlier.code) +
+          " (prioridad " +
+          earlier.priority +
+          ", sprint " +
+          earlier.sprint +
+          "). Coloca la de mayor prioridad en el mismo sprint o en uno anterior.",
+      );
+  }
+  groups.forEach(({ items, total }, i) => {
+    if (!items.length)
+      errors.push(
+        "Sprint " +
+          (i + 1) +
+          " vacío. Usa sprints consecutivos desde el primero.",
+      );
+    if (total > v)
+      errors.push(
+        "Sprint " +
+          (i + 1) +
+          " suma " +
+          total +
+          " PT. Mueve al menos " +
+          Number((total - v).toFixed(5)) +
+          " PT a otro sprint sin invertir prioridades.",
+      );
+  });
+  const expected = Number(s.answers[4]);
+  const warning =
+    Number.isInteger(expected) && expected > 0 && expected !== groups.length
+      ? "<p>Tu previsión era de " +
+        expected +
+        " sprints y este plan usa " +
+        groups.length +
+        ". La división por velocidad da un mínimo teórico. Revisa si puedes reagrupar las HU completas y ajusta el plazo y el costo del plan si necesitas más sprints.</p>"
+      : "";
+  return (
+    '<div class="note"><b class="' +
+    (errors.length ? "bad" : "good") +
+    '">' +
+    (errors.length ? "Revisa tu distribución" : "✓ Distribución correcta") +
+    "</b>" +
+    (errors.length
+      ? errors.map((x) => '<p class="bad">' + x + "</p>").join("")
+      : "<p>Todas las HU están asignadas en orden de prioridad y cada sprint respeta la velocidad.</p>") +
+    warning +
+    "<small>Revisión independiente de la nota sobre 20.</small></div>"
+  );
+}
+
 function backlog(rows) {
   return (
     '<div class="note backlog"><b>Backlog por prioridad</b>' +
@@ -593,6 +774,7 @@ function result() {
     g.score +
     " / 20</div>" +
     disclaimer +
+    sprintFeedback() +
     g.html.join("") +
     btn("Generar otro caso", "ask()", "primary")
   );
@@ -602,7 +784,13 @@ function go(i) {
     return alert("Pon nombre a cada épica o elimina las filas vacías.");
   if (i >= 2 && !all().length)
     return alert("Añade al menos una historia para calcular los puntos.");
-  if (i === 3 && s.step !== 3) {
+  if (i >= 3 && (!Number.isFinite(speed()) || speed() <= 0)) {
+    if (s.step !== 2) go(2);
+    return alert(
+      "Escribe tu velocidad ajustada en Cálculos. Debe ser mayor que cero.",
+    );
+  }
+  if (i === 4 && s.step !== 4) {
     if (s.mode === 2 && !confirm("¿Entregar el examen y ver las soluciones?"))
       return;
     historyList = historyList.filter((x) => x.start !== s.start);
@@ -647,6 +835,7 @@ const hints = [
   "Agrupa acciones relacionadas bajo un objetivo común. Por ejemplo, iniciar sesión y registrarse pertenecen a la misma épica.",
   "Divide cada épica en acciones concretas. Escribe una HU por acción y un resultado que puedas comprobar.",
   "Suma los puntos. Multiplica semanas × días × personas. Divide por días-persona por punto y aplica la disponibilidad. Divide el total por esa velocidad y redondea hacia arriba. Multiplica los sprints por su duración y las semanas por el equipo y el costo semanal.",
+  "Si una HU no cabe, prueba otra de la misma prioridad o pasa al siguiente sprint. No adelantes trabajo de prioridad menor.",
 ];
 function draw() {
   fields = [];
@@ -684,7 +873,7 @@ function draw() {
   }
   let i = s.step;
   $("main").innerHTML =
-    `<div class="row heading"><div><h1>Simulador de casos</h1><p>Practica Agile Development con casos de negocio simulados.</p></div><div class="mode row end">${icon("cap")}<select aria-label="Modo" onchange="s.mode=this.selectedIndex;update()">${["Aprendizaje", "Práctica", "Examen"].map((x, j) => "<option " + (s.mode === j ? "selected" : "") + ">Modo " + x + "</option>").join("")}</select></div>${btn(icon("shuffle") + "Nuevo caso", "ask()", "primary")}</div><div class="layout">${scenario()}<section class="card"><div class="steps">${steps.map((x, j) => btn("<span>" + (j < i ? "✓" : j + 1) + "</span>" + x, "go(" + j + ")", i === j ? "active" : "")).join("<i></i>")}</div><div class="pad"><div class="row"><h2>${["Identifica las épicas", "Escribe las historias de usuario", "Planifica el proyecto", "Resultados"][i]}</h2>${s.mode === 2 ? '<b class="end" id="timer"></b>' : ""}</div><p>${["Lee el caso y agrupa las funcionalidades en grandes objetivos.", "Añade historias a cada épica y estima su esfuerzo.", "Usa tus estimaciones y los datos del proyecto. Escribe los números sin separador de miles.", "Nota orientativa del caso"][i]}</p>${[epics, stories, math, result][i]()}<div id="check"></div><div class="row footer">${i ? btn("Atrás", "go(" + (i - 1) + ")") : ""}${i < 3 && !s.mode ? btn(icon("hint") + " Pista", "hint()", "bare purple") + btn("Revisar", "review()", "bare purple") : ""}${i < 3 ? btn((i === 2 ? "Calificar" : "Continuar") + icon("next"), "go(" + (i + 1) + ")", "primary end") : ""}</div></div></section></div>`;
+    `<div class="row heading"><div><h1>Simulador de casos</h1><p>Practica Agile Development con casos de negocio simulados.</p></div><div class="mode row end">${icon("cap")}<select aria-label="Modo" onchange="s.mode=this.selectedIndex;update()">${["Aprendizaje", "Práctica", "Examen"].map((x, j) => "<option " + (s.mode === j ? "selected" : "") + ">Modo " + x + "</option>").join("")}</select></div>${btn(icon("shuffle") + "Nuevo caso", "ask()", "primary")}</div><div class="layout">${scenario()}<section class="card"><div class="steps">${steps.map((x, j) => btn("<span>" + (j < i ? "✓" : j + 1) + "</span>" + x, "go(" + j + ")", i === j ? "active" : "")).join("<i></i>")}</div><div class="pad"><div class="row"><h2>${["Identifica las épicas", "Escribe las historias de usuario", "Planifica el proyecto", "Distribuye las historias", "Resultados"][i]}</h2>${s.mode === 2 ? '<b class="end" id="timer"></b>' : ""}</div><p>${["Lee el caso y agrupa las funcionalidades en grandes objetivos.", "Añade historias a cada épica y estima su esfuerzo.", "Usa tus estimaciones y los datos del proyecto. Escribe los números sin separador de miles.", "Elige un sprint por HU. Empieza por prioridad 4 y termina en 1. Puedes intercambiar historias de igual prioridad. Cada HU debe caber completa.", "Nota orientativa del caso"][i]}</p>${[epics, stories, math, sprintBoard, result][i]()}<div id="check"></div><div class="row footer">${i ? btn("Atrás", "go(" + (i - 1) + ")") : ""}${i < 4 && !s.mode ? btn(icon("hint") + " Pista", "hint()", "bare purple") + btn("Revisar", "review()", "bare purple") : ""}${i < 4 ? btn((i === 3 ? "Calificar" : "Continuar") + icon("next"), "go(" + (i + 1) + ")", "primary end") : ""}</div></div></section></div>`;
   tick();
 }
 function hint() {
@@ -693,6 +882,10 @@ function hint() {
 }
 function review() {
   feedback = true;
+  if (s.step === 3) {
+    $("#check").innerHTML = sprintFeedback();
+    return;
+  }
   let a = grade().html;
   $("#check").innerHTML = [a[0] + disclaimer, a[1] + a[2] + disclaimer, a[3]][
     s.step
@@ -700,7 +893,7 @@ function review() {
 }
 function tick() {
   if ($("#timer")) {
-    let t = Math.floor(((s.step === 3 ? s.done : Date.now()) - s.start) / 1000);
+    let t = Math.floor(((s.step === 4 ? s.done : Date.now()) - s.start) / 1000);
     $("#timer").textContent =
       Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   }
