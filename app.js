@@ -40,7 +40,7 @@ function art() {
 <path fill="#b9aff4" d="M0 150v-45h17V81h25v40h135V64h24v28h19v29h10v39H0"/>
 <path fill="#fff" d="M34 145V77h146v68"/><path fill="#a399ea" d="M180 77l17 8v60h-17M144 36l15 9v99h-15"/>${windows(40, 84, 3, 3)}${windows(149, 84, 2, 3)}
 <path fill="#fdfcff" d="M84 144V36h60v108"/><path fill="#8771db" d="M81 36h64l15 8v5l-15-8H81z"/>${windows(89, 77, 4, 2)}
-<text x="114" y="69" text-anchor="middle" font-size="28" font-weight="bold" fill="#7150e7">${["✚", "★", "◆", "✦", "●", "▤"][s.id]}</text><path fill="#6654b3" d="M96 145v-26h36v26"/><path fill="#afc4ff" d="M100 145v-22h13v22m2 0v-22h13v22"/><path fill="#7154ce" d="M88 114h52v7H88z"/><path fill="#ada0ef" d="M0 145h230v15H0"/><path fill="#edeaff" d="M95 145h38l15 15H80"/><use href="#tree" x="23" y="148"/><use href="#tree" x="54" y="151"/><use href="#tree" x="199" y="149"/><use href="#tree" x="177" y="153"/></svg>`;
+<text x="114" y="69" text-anchor="middle" font-size="28" font-weight="bold" fill="#7150e7">${["✚", "★", "◆", "✦", "●", "▤", "→", "⚙", "♨", "♥", "▣", "◎", "♫"][s.id]}</text><path fill="#6654b3" d="M96 145v-26h36v26"/><path fill="#afc4ff" d="M100 145v-22h13v22m2 0v-22h13v22"/><path fill="#7154ce" d="M88 114h52v7H88z"/><path fill="#ada0ef" d="M0 145h230v15H0"/><path fill="#edeaff" d="M95 145h38l15 15H80"/><use href="#tree" x="23" y="148"/><use href="#tree" x="54" y="151"/><use href="#tree" x="199" y="149"/><use href="#tree" x="177" y="153"/></svg>`;
 }
 const data = [
   [
@@ -78,6 +78,48 @@ const data = [
     "lectores",
     "buscar libros por autor|agregar libros al carrito|quitar productos del carrito|consultar el estado de envíos|cambiar la dirección de entrega",
     "Catálogo|catalog,libr,busc,autor;Carrito|carri,cesta;Envíos|envi,entreg,direc,pedid",
+  ],
+  [
+    "Buses Sierra",
+    "pasajeros",
+    "buscar rutas|comprar pasajes|cambiar la fecha del pasaje|registrar equipaje|descargar etiquetas",
+    "Rutas|rut,viaj,destin,salid;Pasajes|pasaj,bolet,billet,ticket;Equipaje|equip,malet,etiquet",
+  ],
+  [
+    "Taller MotorSur",
+    "conductores",
+    "registrar vehículos|consultar presupuestos|aprobar reparaciones|seguir el estado del trabajo|descargar la orden de entrega",
+    "Vehículos|vehic,auto,plac,coch;Presupuestos|presup,cotiz,repar,aprob;Seguimiento|seguim,estado,trabaj,entreg,orden",
+  ],
+  [
+    "Sabores de Casa",
+    "comensales",
+    "consultar el menú|personalizar platos|confirmar pedidos|elegir una franja de recojo|mostrar el código de retiro",
+    "Menú|menu,cart,ofert;Pedidos|pedid,plat,personaliz;Recojo|recoj,recog,retir,entreg,codig",
+  ],
+  [
+    "Huellas Vet",
+    "dueños de mascotas",
+    "crear fichas de mascotas|consultar vacunas|activar recordatorios|solicitar visitas a domicilio|reprogramar visitas",
+    "Mascotas|mascot,fich,animal;Vacunación|vacun,inmun,record;Visitas|visit,domic,cit",
+  ],
+  [
+    "Andes Express",
+    "remitentes",
+    "cotizar envíos|crear guías|anular guías|rastrear paquetes|descargar constancias de entrega",
+    "Cotización|cotiz,tarif,preci;Guías|guia,despach,remis;Rastreo|rast,seguim,paquet,entreg,constan",
+  ],
+  [
+    "Pedal Urbano",
+    "ciclistas",
+    "localizar estaciones|desbloquear bicicletas|finalizar alquileres|consultar recorridos|descargar resúmenes de uso",
+    "Estaciones|estacion,map,ubic;Alquileres|alquil,bici,prestam,devol;Recorridos|recorr,resum,hist,uso",
+  ],
+  [
+    "Centro Cultural Faro",
+    "participantes",
+    "explorar talleres|inscribirse en talleres|entrar en lista de espera|consultar materiales|descargar plantillas",
+    "Talleres|taller,program,ofert;Inscripciones|inscri,esper,cupo,matric;Materiales|materia,plantill,recurs",
   ],
 ];
 const extras = [
@@ -181,6 +223,55 @@ const narratives = [
     "Mientras compara ediciones, Andrés quiere agregar libros disponibles al carrito y ver cómo cambia el total. Si decide quedarse con una sola edición, necesita quitar la otra sin perder el resto de los productos. El importe debe actualizarse al momento.",
     "Una vez hecho el pedido, Andrés quiere consultar el estado del envío para saber si sigue en preparación, está en camino o ya se entregó. Si descubre un error en la dirección de entrega, necesita cambiarla antes del despacho. Una vez en camino, la dirección debe quedar bloqueada.",
     "ejemplares pedidos por título y autor",
+  ],
+  [
+    "En Buses Sierra, la ventanilla del terminal se llena antes de cada feriado. Los pasajeros hacen una cola para averiguar los horarios y otra para comprar el boleto. La empresa quiere que puedan preparar el viaje desde casa.",
+    "Andrea viaja de Lima a Huaraz con su hermano. Necesita buscar rutas por origen, destino y fecha para comparar la hora de salida y la tarifa. Si no quedan plazas, la salida debe figurar como agotada.",
+    "Andrea quiere comprar dos pasajes en la misma operación. Si queda un solo asiento, prefiere que se rechace toda la solicitud. Su hermano podría viajar un día después, así que necesita cambiar la fecha de un solo pasaje sin afectar al otro. La empresa permite el cambio hasta seis horas antes de partir.",
+    "Para ahorrar tiempo en el terminal, cada viajero debe poder registrar hasta dos maletas por pasaje. Andrea quiere descargar una etiqueta por cada pieza de equipaje. Las etiquetas deben tener códigos distintos aunque las maletas pertenezcan a la misma persona.",
+    "pasajes vendidos y cambios por ruta",
+  ],
+  [
+    "En el taller MotorSur, las reparaciones se autorizan por teléfono. La semana pasada dos clientes recibieron presupuestos intercambiados porque sus autos eran del mismo modelo. El encargado quiere que cada trabajo quede asociado al vehículo correcto.",
+    "Julia lleva al taller su auto y el de su padre. Quiere registrar ambos vehículos indicando placa, marca y modelo. El taller pide que una placa ya registrada no se duplique aunque alguien la escriba en minúsculas.",
+    "Antes de decidir, Julia quiere consultar el presupuesto de cada reparación con el costo de repuestos y mano de obra por separado. Necesita aprobar solo los trabajos que acepta. Si el mecánico modifica el importe después de la aprobación, deberá solicitar una nueva autorización.",
+    "Durante la semana, Julia quiere consultar el estado del trabajo para saber si el vehículo espera piezas, está en reparación o ya está listo. Solo en este último caso podrá descargar la orden de entrega con la placa y el número de servicio para recoger el auto.",
+    "reparaciones aprobadas y terminadas por tipo de servicio",
+  ],
+  [
+    "El restaurante Sabores de Casa recibe pedidos por mensajes de voz. A mediodía se confunden las indicaciones y muchos comensales llegan a recoger su almuerzo a la vez. La dueña quiere organizar la atención desde la web.",
+    "Luis tiene solo media hora de descanso. Antes de salir de la oficina quiere consultar el menú del día con precios y porciones disponibles. Los platos agotados deben seguir visibles, pero no se pueden pedir.",
+    "Luis quiere personalizar dos platos iguales y quitar la cebolla de uno solo. La cocina necesita ver la indicación junto a la porción correspondiente. Antes de confirmar el pedido, Luis debe ver las cantidades y el total. Dos pulsaciones rápidas deben generar un único pedido.",
+    "Para evitar la cola, Luis quiere elegir una franja de recojo de quince minutos. Cada franja admite diez pedidos. Al llegar al local necesita mostrar un código de retiro desde el teléfono. El personal no debe aceptar un código que ya se utilizó.",
+    "pedidos y porciones por plato",
+  ],
+  [
+    "En Huellas Vet, cada mascota tiene una cartilla de papel. Cuando una familia pierde la cartilla, el veterinario debe revisar cuadernos de varios años. La clínica quiere que las familias puedan organizar el cuidado de sus animales.",
+    "Elena tiene dos gatos de la misma edad. Quiere crear una ficha para cada mascota con nombre, especie y fecha de nacimiento. La clínica pide rechazar fechas futuras y mantener separados los datos aunque dos mascotas tengan el mismo nombre.",
+    "Antes de viajar, Elena necesita consultar las vacunas aplicadas a cada gato con la fecha y el nombre de la dosis. También quiere activar recordatorios para recibir un aviso tres días antes de la siguiente vacuna. Si no hay fecha prevista, el sistema debe indicarlo.",
+    "Uno de sus gatos se altera durante los traslados. Elena quiere solicitar una visita a domicilio indicando mascota, dirección y horario. Solo se atienden direcciones dentro de la zona de cobertura. Si cambia su turno laboral, necesita reprogramar la visita sin perder la hora original hasta confirmar la nueva.",
+    "visitas a domicilio y vacunas por especie",
+  ],
+  [
+    "Andes Express recoge paquetes de pequeños negocios. Los remitentes suelen llegar a la agencia sin conocer la tarifa y deben llamar varias veces para averiguar si el destinatario recibió la compra. La empresa quiere reducir esas llamadas.",
+    "Milagros vende artesanías. Necesita cotizar el envío antes de ofrecer un precio a sus clientes. Al ingresar origen, destino y peso, espera ver la tarifa y el plazo estimado. No se deben aceptar paquetes con peso igual a cero.",
+    "Cuando el cliente acepta, Milagros quiere crear una guía con los datos del destinatario y obtener un número único. Si descubre que escribió mal la dirección, necesita anular la guía. El operador aclara que ya no se puede anular una vez recogido el paquete.",
+    "Con el número de guía, Milagros quiere rastrear el paquete y ver dónde se registró el último movimiento. Cuando el envío figure como entregado, necesita descargar una constancia de entrega con fecha y hora para responder a cualquier consulta del comprador.",
+    "guías emitidas y anuladas por destino",
+  ],
+  [
+    "Pedal Urbano alquila bicicletas junto a estaciones del tren. Los ciclistas pierden tiempo caminando hasta puntos vacíos y algunos siguen acumulando minutos después de devolver la bicicleta. La cooperativa quiere mejorar el servicio.",
+    "Bruno combina tren y bicicleta para ir a clases. Al salir del tren quiere localizar en el mapa las estaciones cercanas y saber cuántas bicicletas y espacios libres hay en cada una. Una estación cerrada debe aparecer identificada.",
+    "Para salir rápido, Bruno quiere desbloquear una bicicleta escaneando su código. No puede iniciar un segundo alquiler si tiene otro abierto. Al llegar al campus quiere finalizar el alquiler al encajar la bicicleta en una base. El contador solo debe detenerse cuando la base confirme la devolución.",
+    "Bruno quiere consultar sus recorridos de la semana con la duración y las estaciones de origen y destino. Su universidad ofrece un incentivo por movilidad sostenible, así que necesita descargar un resumen de uso mensual que incluya únicamente viajes terminados.",
+    "alquileres finalizados por estación",
+  ],
+  [
+    "El Centro Cultural Faro organiza talleres de fin de semana. Las inscripciones llegan por redes sociales y los docentes suelen enviar los materiales a grupos equivocados. La coordinadora quiere reunir toda la información en una plataforma.",
+    "Marina busca una actividad para hacer los sábados. Quiere explorar los talleres por disciplina y nivel, y comparar horarios y duración. Un taller que ya terminó no debe aparecer en la programación disponible.",
+    "Marina quiere inscribirse en acuarela y recibir una confirmación si quedan cupos. Si el taller está lleno, prefiere entrar en la lista de espera y conocer su posición. La coordinadora pide respetar el orden de llegada e impedir que alguien se apunte dos veces al mismo taller.",
+    "Antes de cada sesión, Marina quiere consultar los materiales que debe llevar para evitar compras innecesarias. También necesita descargar las plantillas de dibujo para imprimirlas en casa. Los docentes piden que solo los participantes con inscripción confirmada tengan acceso a esos archivos.",
+    "inscripciones y personas en espera por taller",
   ],
 ];
 function narrative({ id, groups, num, role }) {
@@ -490,14 +581,24 @@ function go(i) {
 function ask() {
   let d = $("dialog");
   d.innerHTML =
-    '<h2>Nuevo caso</h2><p>Se reemplazará el ejercicio actual. Las notas guardadas se conservarán.</p><div class="row footer">' +
+    "<h2>Nuevo caso</h2><p>Escenario " +
+    (s.seen?.length || 1) +
+    " de " +
+    data.length +
+    ' en esta ronda.</p><p>Se reemplazará el ejercicio actual. Las notas guardadas se conservarán.</p><div class="row footer">' +
     btn("Cancelar", 'this.closest("dialog").close()') +
     btn("Generar caso", "generate()", "primary") +
     "</div>";
   d.showModal();
 }
 function generate() {
-  s = fresh((s.id + pick([1, 2, 3, 4, 5])) % 6, s.num + 1, s.mode);
+  const seen = s.seen || [s.id];
+  const round = seen.length === data.length ? [] : seen;
+  const next = pick(
+    data.map((_, i) => i).filter((i) => i !== s.id && !round.includes(i)),
+  );
+  s = fresh(next, s.num + 1, s.mode);
+  s.seen = [...round, next];
   $("dialog").close();
   update();
   scrollTo(0, 0);
@@ -623,6 +724,55 @@ const actionKeys = [
     "quit,elimin,retir",
     "estado,rastre,seguim",
     "direccion,domicil",
+  ],
+  [
+    "busc,consult,compar",
+    "compr,adquir",
+    "cambi,reprogram,modific",
+    "registr,agreg,declar",
+    "descarg,imprim,etiquet",
+  ],
+  [
+    "registr,agreg,inscri",
+    "consult,ver,revis",
+    "aprob,autoriz,acept",
+    "segu,consult,ver",
+    "descarg,imprim,obten",
+  ],
+  [
+    "consult,ver,explor",
+    "personaliz,quit,modific",
+    "confirm,realiz,enviar",
+    "eleg,seleccion,program",
+    "mostr,ver,present",
+  ],
+  [
+    "crea,registr,agreg",
+    "consult,ver,revis",
+    "activ,record,avis",
+    "solicit,ped,reserv",
+    "reprogram,cambi,modific",
+  ],
+  [
+    "cotiz,calcul,consult",
+    "crea,gener,emit",
+    "anul,cancel",
+    "rastr,segu,consult",
+    "descarg,obten,imprim",
+  ],
+  [
+    "localiz,busc,ubic,consult",
+    "desbloq,liber,inici",
+    "finaliz,termin,devol,cerr",
+    "consult,ver,revis",
+    "descarg,export,obten",
+  ],
+  [
+    "explor,busc,consult",
+    "inscri,matric,anot",
+    "esper,apunt",
+    "consult,ver,revis",
+    "descarg,obten,imprim",
   ],
 ];
 function coverage(add) {
