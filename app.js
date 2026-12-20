@@ -81,35 +81,16 @@ const data = [
   ],
 ];
 const extras = [
-  [
-    "Cuentas|cuent,autent,acces,usuari,registr,sesion,perfil",
-    "registrarse e iniciar sesión",
-  ],
-  [
-    "Pagos|pag,cobr,fact,comprob,transac",
-    "realizar pagos y descargar comprobantes",
-  ],
-  [
-    "Administración|admin,report,inform,estad",
-    "Los administradores necesitan generar reportes mensuales.",
-  ],
-  [
-    "Soporte|soport,ayud,reclam,incid,atenc",
-    "enviar reclamos y consultar su estado",
-  ],
+  "Cuentas|cuent,autent,acces,usuari,registr,sesion,perfil",
+  "Pagos|pag,cobr,fact,comprob,transac",
+  "Administración|admin,report,inform,estad",
+  "Soporte|soport,ayud,reclam,incid,atenc",
 ];
 const pick = (a) => a[Math.floor(Math.random() * a.length)],
   empty = () => ({ name: "", desc: "", hu: [] });
 function fresh(id, num, mode = 0) {
-  let [name, role, req, groups] = data[id],
-    a = req.split("|"),
+  const [name, role, , groups] = data[id],
     x = num === 1 ? [0, 1, 2] : [pick([0, 3]), pick([1, 2])];
-  let order = [
-    ...x.filter((i) => i === 0).map((i) => extras[i][1]),
-    ...a.slice(0, 3),
-    ...(num === 1 ? [] : a.slice(3)),
-    ...x.filter((i) => i !== 0 && i !== 2).map((i) => extras[i][1]),
-  ];
   return {
     id,
     num,
@@ -132,18 +113,8 @@ function fresh(id, num, mode = 0) {
           ],
     groups: [
       ...groups.split(";").slice(0, num === 1 ? 2 : 3),
-      ...x.map((i) => extras[i][0]),
+      ...x.map((i) => extras[i]),
     ],
-    story:
-      name +
-      " necesita una plataforma web para que los " +
-      role +
-      " puedan " +
-      order.slice(0, -1).join(", ") +
-      ", además de " +
-      order.at(-1) +
-      ". " +
-      (x.includes(2) ? extras[2][1] : ""),
     answers: [],
   };
 }
@@ -168,9 +139,83 @@ const steps = ["Épicas", "Historias", "Cálculos", "Resultados"],
     "Equivalencia de 1 pt",
     "Costo por persona",
   ];
+const narratives = [
+  [
+    "En la Clínica SaludPlus, recepción recibe tantas llamadas los lunes que algunos pacientes pierden el turno mientras esperan. La directora quiere que puedan organizar su atención desde el celular.",
+    "Rosa sale de trabajar a las cinco. «Antes de pedir permiso en el trabajo, necesito saber qué médicos atienden por la tarde», explica. Al elegir una especialidad y una fecha, espera ver solo los médicos con horarios disponibles. Si nadie atiende ese día, quiere saberlo de inmediato.",
+    "Cuando Rosa elige un horario libre, necesita reservar la cita y recibir una confirmación con la fecha y el nombre del médico. Si dos pacientes eligen la misma hora, solo el primero en confirmar debe obtenerla. Si Rosa ya no puede asistir, necesita cancelar la cita para que otro paciente pueda tomar ese turno.",
+    "Después de la consulta, Rosa suele olvidar las indicaciones. Quiere revisar su historial clínico ordenado desde la visita más reciente y descargar la receta de una consulta en PDF para llevarla a la farmacia. Cada paciente solo debe ver sus propios documentos.",
+    "citas confirmadas y canceladas por especialidad",
+  ],
+  [
+    "En la Academia Horizonte, las inscripciones se hacen por mensajes. El último ciclo, varios estudiantes llegaron al primer día de clases sin saber que su grupo ya estaba lleno. La coordinación académica quiere trasladar el proceso a la web.",
+    "Mateo trabaja por las mañanas. Para decidir qué estudiar, necesita explorar los cursos del próximo ciclo por turno y comparar la duración, el horario y las vacantes de cada opción. Los cursos sin plazas deben aparecer como completos.",
+    "Al encontrar un curso compatible con su trabajo, Mateo quiere matricularse y obtener una constancia en pantalla. La coordinación pide que nadie ocupe dos plazas en el mismo curso. Si cambia su horario laboral, Mateo debe poder anular la matrícula antes de la primera clase y liberar su vacante.",
+    "Al terminar el ciclo, Mateo necesita consultar sus notas por curso para saber qué aprobó. Su empleador le pide una acreditación, por lo que quiere descargar un certificado con su nombre y el curso. Solo debe estar disponible si obtuvo al menos 11 sobre 20.",
+    "matrículas y anulaciones por curso",
+  ],
+  [
+    "El Hotel Brisa gestiona las solicitudes de alojamiento en una libreta. Durante los feriados ha ofrecido la misma habitación a dos familias. La encargada de recepción quiere que los huéspedes organicen su estancia en línea.",
+    "Lucía viaja con dos niños. Antes de decidir, quiere buscar habitaciones para tres personas entre dos fechas y comparar el precio total. Solo le sirven las que estén disponibles durante toda la estancia.",
+    "Lucía necesita reservar la habitación elegida y obtener un código que pueda presentar al llegar. Desde ese momento la habitación debe dejar de ofrecerse para esas fechas. Si cambia su vuelo, quiere modificar las fechas de la reserva. Si no hay disponibilidad, debe conservar su reserva original.",
+    "Como llegará de madrugada, Lucía quiere solicitar desayuno indicando para cuántos huéspedes y qué días. También necesita contratar un traslado desde el aeropuerto para evitar buscar transporte con los niños. La solicitud debe incluir el vuelo y la hora de llegada.",
+    "reservas por tipo de habitación y noches ocupadas",
+  ],
+  [
+    "En el Cine Aurora, muchos espectadores llegan a la boletería cuando la función ya está por comenzar. La gerente quiere que puedan organizar su visita desde casa y pasar menos tiempo haciendo cola.",
+    "Diego va al cine con su hermana. Quiere consultar la cartelera del sábado y comparar los horarios y el idioma de cada función. Le preocupa confundirse de sesión, así que solo deben aparecer funciones que aún no hayan empezado.",
+    "Una vez elegida la función, Diego quiere seleccionar dos asientos juntos en un plano que distinga los disponibles de los ocupados. Al comprar las entradas, espera recibir un código por cada asiento. La boletería no puede vender dos veces la misma butaca para esa función.",
+    "Para evitar otra cola, Diego quiere pedir bebidas indicando tamaño y cantidad. Su hermana prefiere elegir un combo después de comparar sus productos y precios. Si un combo se agota, debe quedar marcado como no disponible antes de confirmar el pedido.",
+    "entradas vendidas por película y función",
+  ],
+  [
+    "El Gimnasio Vital anuncia sus clases en un grupo de mensajes. A menudo llegan más socios de los que caben en la sala, mientras que otros se quedan fuera aunque haya ausencias. La administradora propone una plataforma para organizar los entrenamientos.",
+    "Valeria alterna turnos de trabajo. Cada domingo necesita consultar los horarios de la semana por disciplina y ver el instructor y los cupos libres de cada clase para decidir cuándo asistir.",
+    "Valeria quiere reservar una clase desde su celular y ver la confirmación al instante. Si se agota el cupo, la plataforma debe impedir nuevas reservas. Si le cambian el turno, necesita cancelar su reserva antes del inicio de la clase para liberar la plaza.",
+    "Su entrenadora le sugirió llevar un registro personal. Valeria quiere registrar su peso en kilos con la fecha de cada medición. No se deben aceptar valores negativos ni cero. Para evaluar su progreso, necesita comparar sus mediciones en un gráfico por mes.",
+    "reservas y cancelaciones por disciplina",
+  ],
+  [
+    "La Librería Prisma recibe pedidos por teléfono. En época escolar, los lectores esperan demasiado para averiguar qué libros hay y a veces reciben ejemplares que habían descartado. La dueña quiere que puedan preparar sus pedidos en la web.",
+    "Andrés recuerda el apellido de una autora, pero no el título de su novela. Le gustaría buscar libros escribiendo parte del nombre del autor y ver el título, el precio y las existencias. Si no hay coincidencias, espera un aviso claro.",
+    "Mientras compara ediciones, Andrés quiere agregar libros disponibles al carrito y ver cómo cambia el total. Si decide quedarse con una sola edición, necesita quitar la otra sin perder el resto de los productos. El importe debe actualizarse al momento.",
+    "Una vez hecho el pedido, Andrés quiere consultar el estado del envío para saber si sigue en preparación, está en camino o ya se entregó. Si descubre un error en la dirección de entrega, necesita cambiarla antes del despacho. Una vez en camino, la dirección debe quedar bloqueada.",
+    "ejemplares pedidos por título y autor",
+  ],
+];
+function narrative({ id, groups, num, role }) {
+  const [intro, search, main, extra, metric] = narratives[id];
+  const has = (i) => groups.includes(extras[i]);
+  return [
+    intro,
+    has(0) &&
+      "En las entrevistas, los " +
+        role +
+        " pidieron una cuenta personal para conservar sus datos. La primera vez deben poder registrarse con su correo y una contraseña. Si el correo ya existe, se les debe avisar sin crear otra cuenta. En visitas posteriores quieren iniciar sesión para retomar sus gestiones. Una contraseña incorrecta debe impedir el acceso.",
+    search,
+    main,
+    num !== 1 && extra,
+    has(1) &&
+      "En caja se pierde tiempo comprobando transferencias. Los " +
+        role +
+        " quieren pagar en línea con tarjeta y ver el importe antes de confirmar. Si el banco rechaza la operación, el saldo debe quedar pendiente. Cuando el pago sea aprobado, necesitan descargar un comprobante en PDF con la fecha, el monto y el número de operación.",
+    has(3) &&
+      "Hasta ahora, cuando algo sale mal, los " +
+        role +
+        " tienen que explicar el problema en cada llamada. Quieren enviar un reclamo con una descripción y recibir un número de seguimiento. Con ese número necesitan consultar si su reclamo está pendiente, en revisión o resuelto.",
+    has(2) &&
+      "Al cierre de cada mes, el equipo de administración dedica una mañana a contar registros a mano. Para planificar el mes siguiente, necesita generar un reporte de " +
+        metric +
+        ". El informe debe incluir únicamente el mes seleccionado e indicar si no hubo actividad.",
+  ]
+    .filter(Boolean)
+    .map((text) => "<p>" + esc(text) + "</p>")
+    .join("");
+}
+
 function scenario() {
   let [n, w, d, f, r, c] = s.params;
-  return `<aside class="card"><div class="hero">${art()}<div class="tag">CASO #${String(s.num).padStart(2, "0")}</div><h2>${s.name}</h2></div><div class="pad"><h3 class="row">${icon("file")} Enunciado</h3><p>${s.story}</p><div class="line"></div><h3 class="row">${icon("chart")} Datos del proyecto</h3><br><div class="grid">${[n + " personas", w + (w === 1 ? " semana" : " semanas"), d + " días/semana", f + " %", r + (r === 1 ? " día-persona" : " días-persona"), "S/ " + c + " / semana"].map((v, i) => `<div class="row stat"><div class="tile">${icon(["users", "cal", "clock", "percent", "layers", "coin"][i])}</div><div><small>${labels[i]}</small><b>${v}</b></div></div>`).join("")}</div></div></aside>`;
+  return `<aside class="card"><div class="hero">${art()}<div class="tag">CASO #${String(s.num).padStart(2, "0")}</div><h2>${s.name}</h2></div><div class="pad"><h3 class="row">${icon("file")} Enunciado</h3>${narrative(s)}<div class="line"></div><h3 class="row">${icon("chart")} Datos del proyecto</h3><br><div class="grid">${[n + " personas", w + (w === 1 ? " semana" : " semanas"), d + " días/semana", f + " %", r + (r === 1 ? " día-persona" : " días-persona"), "S/ " + c + " / semana"].map((v, i) => `<div class="row stat"><div class="tile">${icon(["users", "cal", "clock", "percent", "layers", "coin"][i])}</div><div><small>${labels[i]}</small><b>${v}</b></div></div>`).join("")}</div></div></aside>`;
 }
 const all = () => s.eps.flatMap((e) => e.hu),
   two = (i) => String(i + 1).padStart(2, "0");
@@ -604,7 +649,7 @@ function coverage(add) {
       ["consultar el estado de reclamos", "estado,seguim"],
     ],
   ];
-  extras.forEach(([g], i) => {
+  extras.forEach((g, i) => {
     if (s.groups.includes(g)) tasks.push(...more[i]);
   });
   for (let [title, verbs, objects] of tasks) {
