@@ -440,9 +440,9 @@ const names = [
   "Duración (semanas)",
   "Costo total (S/)",
 ];
-function calc() {
+function calc(rows = all()) {
   let [n, w, d, f, r, c] = s.params,
-    p = all().reduce((a, h) => a + Number(h.pts), 0),
+    p = rows.reduce((a, h) => a + Number(h.pts), 0),
     cap = n * w * d,
     v = cap / r,
     z = (v * f) / 100,
@@ -451,7 +451,8 @@ function calc() {
   return [
     [p, cap, v, z, t, l, l * n * c],
     [
-      all()
+      rows
+        .slice()
         .sort(byPriority)
         .map((h) => h.pts)
         .join(" + "),
@@ -776,10 +777,15 @@ function grade() {
   });
   const plan = sprintAssessment();
   let points = tests.map(
-    (t, i) => +((t.filter((x) => x[0]).length * weights[i]) / (t.length || 1)).toFixed(2),
+    (t, i) =>
+      +((t.filter((x) => x[0]).length * weights[i]) / (t.length || 1)).toFixed(
+        2,
+      ),
   );
   return {
-    score: +(points.reduce((a, b) => a + b) + Number(plan.points.toFixed(2))).toFixed(2),
+    score: +(
+      points.reduce((a, b) => a + b) + Number(plan.points.toFixed(2))
+    ).toFixed(2),
     plan: plan.html,
     html: tests.map(
       (t, i) =>
@@ -815,7 +821,10 @@ function result() {
     " / 20</div>" +
     disclaimer +
     g.plan +
+    "<details><summary>Ver corrección y puntaje por apartado</summary>" +
     g.html.join("") +
+    "</details>" +
+    caseSolution() +
     btn("Generar otro caso", "ask()", "primary")
   );
 }
@@ -1285,7 +1294,7 @@ const actionKeys = [
     "descarg,obten,imprim",
   ],
 ];
-function coverage(add) {
+function caseTasks() {
   const tasks = data[s.id][2]
     .split("|")
     .slice(0, s.num === 1 ? 3 : 5)
@@ -1312,16 +1321,368 @@ function coverage(add) {
   extras.forEach((g, i) => {
     if (s.groups.includes(g)) tasks.push(...more[i]);
   });
-  for (let [title, verbs, objects] of tasks) {
-    let found = all().some((h) => {
-      let txt = norm([h.title, h.desc].join(" ")),
-        has = (k) => k.split(",").some((w) => txt.includes(w));
-      return has(verbs) && (!objects || has(objects));
-    });
+  return tasks;
+}
+function matchesTask(h, verbs, objects) {
+  const text = norm([h.title, h.desc].join(" "));
+  const has = (k) => k.split(",").some((w) => text.includes(w));
+  return has(verbs) && (!objects || has(objects));
+}
+function coverage(add) {
+  for (const [title, verbs, objects] of caseTasks()) {
+    const found = all().some((h) => matchesTask(h, verbs, objects));
     add(1, found, "HU sobre " + title);
   }
 }
 
+// Beneficio, condición, acción y resultado para cada requisito del enunciado.
+const examples = [
+  [
+    "elegir un horario compatible|no hay turnos libres|elijo la fecha y especialidad|veo un aviso de falta de disponibilidad",
+    "asegurar mi turno|dos personas eligen la misma hora|ambas confirman|solo la primera recibe la reserva con fecha y médico",
+    "liberar un turno que ya no usaré|tengo una cita vigente|la cancelo|el horario queda disponible para otra persona",
+    "recordar las indicaciones|tengo varias consultas|abro mi historial|veo primero mi visita más reciente",
+    "llevar la receta a la farmacia|hay una receta en mi consulta|la descargo|recibo el PDF correspondiente a esa visita",
+  ],
+  [
+    "elegir un horario compatible|un curso no tiene vacantes|consulto su turno|aparece como completo",
+    "asegurar mi vacante|ya estoy inscrito|repito la matrícula|no se consume otra plaza",
+    "liberar mi vacante|aún no empezó el curso|anulo la matrícula|se libera una plaza",
+    "saber qué cursos aprobé|tengo notas de varios cursos|selecciono uno|veo las notas de ese curso",
+    "acreditar mis estudios|mi nota es 11 sobre 20|descargo el certificado|aparecen mi nombre y el curso",
+  ],
+  [
+    "alojar a toda mi familia|una habitación solo está libre una noche|busco dos noches|esa habitación queda fuera",
+    "garantizar mi estancia|la habitación está libre|confirmo la reserva|recibo un código y esas fechas se bloquean",
+    "adaptarme al cambio de vuelo|las nuevas fechas están ocupadas|intento cambiar mi reserva|se conservan las fechas iniciales",
+    "comer sin salir del hotel|tengo una estancia de tres días|pido desayuno para dos el primer día|solo se registran dos desayunos en esa fecha",
+    "llegar al hotel desde el aeropuerto|falta la hora de llegada|solicito el traslado|se me pide completar la hora",
+  ],
+  [
+    "elegir la función|una sesión ya comenzó|consulto la cartelera del día|no aparece esa sesión",
+    "sentarme con mi acompañante|una butaca está ocupada|abro el plano|se distingue de las libres y no puedo elegirla",
+    "ingresar a la función|elegí dos asientos libres|confirmo la compra|recibo dos códigos y nadie más puede comprar esas plazas",
+    "evitar la cola|hay bebidas disponibles|pido dos grandes|el pedido indica tamaño grande y cantidad dos",
+    "comparar alternativas|un combo está agotado|consulto las opciones|se indica su falta de disponibilidad antes de confirmar",
+  ],
+  [
+    "planear mi semana|hay clases de varias disciplinas|filtro por una disciplina|veo sus horarios, instructores y cupos",
+    "asegurar mi plaza|la clase está llena|intento reservar|se rechaza la reserva",
+    "liberar mi plaza|la clase aún no empieza|cancelo mi reserva|queda un cupo adicional",
+    "llevar un registro personal|estoy registrando una medición|introduzco cero kilos|el registro se rechaza",
+    "comparar mis mediciones|hay registros de varios meses|selecciono un mes|el gráfico presenta las mediciones de ese mes",
+  ],
+  [
+    "encontrar una novela sin recordar el título|hay coincidencias|escribo parte del apellido|veo títulos, precios y existencias",
+    "preparar mi pedido|hay existencias|agrego un ejemplar|el total aumenta en su precio",
+    "descartar una edición|hay dos libros|quito uno|el otro permanece y se actualiza el importe",
+    "organizar la recepción|el pedido salió del almacén|consulto el envío|aparece en camino",
+    "recibir el pedido en el lugar correcto|el envío ya salió|intento editar la dirección|se bloquea el cambio",
+  ],
+  [
+    "comparar precios y horarios|no quedan plazas|busco por origen, destino y fecha|la salida aparece agotada",
+    "viajar con mi acompañante|solo queda un asiento|pido dos pasajes|se rechaza toda la compra",
+    "ajustar un viaje individual|faltan más de seis horas y hay plazas|cambio uno de dos pasajes|el otro conserva su fecha",
+    "agilizar el embarque|ya registré dos maletas|intento añadir una tercera|se rechaza la nueva pieza",
+    "identificar mis maletas|registré dos piezas|descargo las etiquetas|cada una tiene un código distinto",
+  ],
+  [
+    "distinguir mis autos|la placa ya existe|la registro en minúsculas|no se crea un duplicado",
+    "comparar los costos|hay un presupuesto|lo consulto|veo repuestos y mano de obra por separado",
+    "controlar mis gastos|aprobé un importe|el taller cambia el precio|se exige otra autorización",
+    "organizar el recojo|faltan piezas|consulto el trabajo|se indica que espera piezas",
+    "recoger mi auto|el trabajo está terminado|descargo la orden|veo la placa y el número de servicio",
+  ],
+  [
+    "elegir el almuerzo|un plato se agotó|consulto el menú|lo veo sin opción de pedirlo",
+    "adaptar cada porción|pedí dos platos iguales|quito la cebolla de uno|la indicación solo aparece en esa porción",
+    "enviar mi orden a cocina|revisé cantidades y total|pulso confirmar dos veces seguidas|se crea un único pedido",
+    "evitar esperas|la franja ya tiene diez pedidos|intento elegirla|no admite otro pedido",
+    "retirar mi almuerzo|el código ya se utilizó|lo presento otra vez|el personal recibe un rechazo",
+  ],
+  [
+    "separar los datos de mis animales|introduzco una fecha de nacimiento futura|guardo la ficha|el sistema rechaza la fecha",
+    "verificar las dosis antes de viajar|tengo dos gatos|consulto uno|solo veo sus vacunas con nombres y fechas",
+    "no olvidar la próxima dosis|activé los avisos|faltan tres días para la vacuna|recibo el recordatorio",
+    "evitar el traslado de mi mascota|mi dirección queda fuera de cobertura|solicito atención|se rechaza la visita",
+    "adaptar la visita a mi horario|tengo una visita confirmada|elijo otra hora sin confirmarla|mantengo la hora inicial",
+  ],
+  [
+    "informar el costo al comprador|he indicado origen y destino|cotizo con peso cero|se rechaza la solicitud",
+    "identificar cada envío|completé los datos del destinatario|emito la guía|obtengo un número único",
+    "corregir un envío erróneo|el paquete ya fue recogido|intento anular la guía|se impide la anulación",
+    "informar al comprador|tengo una guía válida|consulto su número|veo el lugar del último movimiento",
+    "acreditar la recepción|el paquete figura entregado|descargo la constancia|incluye fecha y hora de entrega",
+  ],
+  [
+    "encontrar una bicicleta cercana|hay una estación cerrada|consulto el mapa|esa estación figura cerrada",
+    "iniciar mi recorrido|ya tengo un alquiler activo|escaneo otro código|no se abre un segundo alquiler",
+    "detener el cobro al devolver la bicicleta|el alquiler está activo|la base confirma la devolución|se detiene el contador",
+    "conocer mis tiempos|tengo viajes registrados|consulto la semana|veo duración, origen y destino de cada recorrido",
+    "solicitar el incentivo universitario|hay un viaje abierto|descargo el resumen mensual|solo incluye viajes terminados",
+  ],
+  [
+    "encontrar una actividad adecuada|un taller ya terminó|filtro por disciplina y nivel|no aparece el taller finalizado",
+    "asegurar mi cupo|hay vacantes|confirmo mi inscripción|recibo la confirmación",
+    "conocer mi turno|ya estoy en espera|intento apuntarme otra vez|conservo mi posición sin duplicados",
+    "evitar compras innecesarias|tengo sesiones distintas|selecciono una|veo la lista de esa sesión",
+    "preparar los dibujos en casa|mi inscripción está en espera|intento descargar una plantilla|se deniega el acceso",
+  ],
+];
+const extraExamples = [
+  [
+    "conservar mis datos|el correo ya existe|intento registrarme|recibo un aviso y no se duplica la cuenta",
+    "retomar mis gestiones|mi cuenta existe|ingreso una contraseña incorrecta|se impide el acceso",
+  ],
+  [
+    "evitar trámites en caja|he revisado el importe|el banco rechaza el pago|el saldo queda pendiente",
+    "acreditar el pago|el banco aprobó la operación|descargo el comprobante|el PDF indica fecha, importe y número de operación",
+  ],
+  [
+    "planificar el próximo mes|hay registros en varios meses|selecciono un mes|el informe incluye únicamente ese periodo",
+  ],
+  [
+    "dejar constancia del problema|describí el incidente|envío el reclamo|recibo un número de seguimiento",
+    "saber si debo esperar|mi reclamo está en revisión|consulto su número|veo el estado en revisión",
+  ],
+];
+function solutionRows() {
+  const roles = [
+    "paciente",
+    "estudiante",
+    "huésped",
+    "espectador",
+    "socio",
+    "lector",
+    "pasajero",
+    "conductor",
+    "comensal",
+    "dueño de mascota",
+    "remitente",
+    "ciclista",
+    "participante",
+  ];
+  return caseTasks().map(([action, verbs, objects], i) => {
+    const base = s.num === 1 ? 3 : 5;
+    let group = i === 0 ? 0 : i < 3 ? 1 : 2,
+      slot = i,
+      extra = -1;
+    if (i >= base) {
+      slot = i - base;
+      for (const [j, g] of s.groups.entries()) {
+        extra = extras.indexOf(g);
+        if (extra < 0) continue;
+        if (slot < extraExamples[extra].length) {
+          group = j;
+          break;
+        }
+        slot -= extraExamples[extra].length;
+      }
+    }
+    const [benefit, given, when, then] = (
+      extra < 0 ? examples[s.id][slot] : extraExamples[extra][slot]
+    ).split("|");
+    const actor = extra === 2 ? "administrador" : roles[s.id];
+    const title =
+      action
+        .replace("registrarse", "registrarme")
+        .replace("matricularse", "matricularme")
+        .replace("inscribirse", "inscribirme")
+        .replace(/\bsu(s?)\b/g, "mi$1") +
+      (extra === 2 ? " de " + narratives[s.id][4] : "");
+    const [priority, pts] =
+      extra < 0
+        ? [
+            [4, 5],
+            [4, 8],
+            [3, 5],
+            [2, 3],
+            [2, 3],
+          ][slot]
+        : [
+            [
+              [4, 3],
+              [4, 3],
+            ],
+            [
+              [3, 8],
+              [2, 3],
+            ],
+            [[1, 5]],
+            [
+              [2, 3],
+              [1, 2],
+            ],
+          ][extra][slot];
+    return {
+      code: "HU-" + two(i),
+      group,
+      title: title[0].toUpperCase() + title.slice(1),
+      desc: "Como " + actor + ", quiero " + title + " para " + benefit + ".",
+      criteria:
+        "Dado que " + given + ", cuando " + when + ", entonces " + then + ".",
+      priority,
+      pts,
+      match: all().findIndex((h) => matchesTask(h, verbs, objects)),
+    };
+  });
+}
+function compareHU(index) {
+  const h = all()[index];
+  if (!h)
+    return "<p>No se detectó una coincidencia. Si usaste otras palabras, selecciona tu historia.</p>";
+  return (
+    "<p><b>" +
+    esc(h.code) +
+    " · " +
+    esc(h.title) +
+    "</b></p><p>" +
+    esc(h.desc || "Sin descripción") +
+    "</p><p>" +
+    esc(h.criteria || "Sin criterio") +
+    "</p><p>Prioridad " +
+    Number(h.priority) +
+    " · " +
+    Number(h.pts) +
+    " PT · " +
+    (h.sprint ? "Sprint " + Number(h.sprint) : "Pendiente") +
+    "</p>"
+  );
+}
+function planWalk(rows, speed) {
+  const pending = rows.slice().sort(byPriority);
+  let left = speed,
+    step = 1,
+    out = "";
+  while (pending.length) {
+    const index = pending.findIndex(
+      (h) => h.priority === pending[0].priority && Number(h.pts) <= left,
+    );
+    if (index < 0) {
+      if (left === speed)
+        return (
+          out +
+          '<p class="bad">' +
+          esc(pending[0].code) +
+          " requiere más de " +
+          speed +
+          " PT. Divide la historia antes de continuar.</p>"
+        );
+      out +=
+        "<p>Quedan " +
+        Number(left.toFixed(4)) +
+        " PT. Ninguna HU pendiente de prioridad " +
+        Number(pending[0].priority) +
+        " cabe. Abre el sprint " +
+        ++step +
+        " con " +
+        speed +
+        " PT.</p>";
+      left = speed;
+      continue;
+    }
+    const [h] = pending.splice(index, 1);
+    const before = left;
+    left = Number((left - Number(h.pts)).toFixed(4));
+    out +=
+      '<div class="assignment"><b>Sprint ' +
+      step +
+      " · " +
+      esc(h.code) +
+      " · P" +
+      Number(h.priority) +
+      "</b><span>" +
+      before +
+      " − " +
+      Number(h.pts) +
+      " = " +
+      left +
+      " PT libres</span></div>";
+  }
+  const [people, weeks, , , , cost] = s.params;
+  return (
+    out +
+    "<p><b>Plan con historias completas</b> · " +
+    step +
+    " sprint(s) · " +
+    step * weeks +
+    " semanas · S/ " +
+    step * weeks * people * cost +
+    ".</p>"
+  );
+}
+function caseSolution() {
+  const isRight = (i) => {
+    const val = String(s.answers[i] ?? "")
+      .trim()
+      .replace(",", ".");
+    return val !== "" && Math.abs(Number(val) - mine[i]) < 0.00001;
+  };
+  const rows = solutionRows(),
+    [values, form] = calc(rows),
+    [mine, studentSteps] = calc();
+  const clues = [narratives[s.id][1], narratives[s.id][2], narratives[s.id][3]];
+  const extraClues = [
+    "Conservar datos y retomar gestiones requiere identificar al usuario.",
+    "Pagar y acreditar una operación forman parte del mismo cobro.",
+    "El equipo necesita resumir la actividad de cada mes para planificar el siguiente.",
+    "Enviar un reclamo y consultar su estado permite seguir el problema hasta su resolución.",
+  ];
+  const notes = [
+    "Suma los PT de las HU, sin sumar prioridades.",
+    "Multiplica semanas, días laborables y personas.",
+    "Divide por los días-persona acordados por PT.",
+    "Aplica la disponibilidad una sola vez.",
+    "Redondea hacia arriba para obtener el mínimo teórico.",
+    "Multiplica los sprints por las semanas de cada uno.",
+    "Multiplica semanas, personas y tarifa semanal.",
+  ];
+  return `<section class="lesson solution"><div class="line"></div><h2>Solución paso a paso · ${s.name}</h2>
+ <p>Esta es una propuesta. Puedes agrupar las acciones de otra manera y elegir otros puntos o prioridades. La nota de cálculos usa tus HU.</p>
+ <h3>1. Del relato a las épicas</h3>
+ ${s.groups
+   .map(
+     (g, i) =>
+       `<details class="note" ${i === 0 ? "open" : ""}><summary>EP-${two(i)} · ${g.split("|")[0]}</summary><p>${extraClues[extras.indexOf(g)] || clues[i]}</p><p><b>Acciones relacionadas</b> · ${rows
+         .filter((h) => h.group === i)
+         .map((h) => h.title)
+         .join(" · ")}</p></details>`,
+   )
+   .join("")}
+ <details><summary>Ver mis épicas</summary>${s.eps.map((e, i) => "<p><b>EP-" + two(i) + " · " + esc(e.name) + "</b> " + esc(e.desc) + "</p>").join("")}</details>
+ <h3>2. Compara cada historia</h3><p>Busca el rol, la acción y el beneficio. Después comprueba si tu criterio describe una condición, una acción y un resultado observable. Las coincidencias sugeridas usan palabras clave.</p>
+ ${rows
+   .map(
+     (
+       h,
+       i,
+     ) => `<details class="box" ${i === 0 ? "open" : ""}><summary>${h.code} · ${h.title}</summary><p><b>EP-${two(h.group)} · Prioridad ${h.priority} · ${h.pts} PT</b></p><p>${h.desc}</p><p>${h.criteria}</p>
+ <label>Comparar con mi HU<select onchange="this.parentElement.nextElementSibling.innerHTML=compareHU(Number(this.value))"><option value="-1">Elige una historia</option>${all()
+   .map(
+     (m, j) =>
+       '<option value="' +
+       j +
+       '" ' +
+       (h.match === j ? "selected" : "") +
+       ">" +
+       esc(m.code) +
+       " · " +
+       esc(m.title) +
+       "</option>",
+   )
+   .join(
+     "",
+   )}</select></label><div class="note">${compareHU(h.match)}</div></details>`,
+   )
+   .join("")}
+ <h3>3. Ordena el backlog</h3><p>Empieza por prioridad 4. A igual prioridad puedes cambiar el orden. Los PT indican dificultad.</p>${backlog(rows.slice())}
+ <h3>4. Calcula con los datos del caso</h3>
+ ${names.map((name, i) => `<div class="note"><b>${name}</b><p>${notes[i]}</p><p>Ejemplo · ${form[i]} = <b>${values[i]}</b></p><p>Con tus HU · ${esc(studentSteps[i])} = <b>${mine[i]}</b></p><p class="${isRight(i) ? "good" : "bad"}">${isRight(i) ? "✓ Correcto" : "✗ Revisa este paso"} · Escribiste ${esc(s.answers[i] || "—")}</p></div>`).join("")}
+ <h3>5. Distribuye las historias</h3><p>Usa ${values[3]} PT por sprint. Resta cada HU completa. Si ninguna de la prioridad actual cabe, abre otro sprint. Por eso el plan puede superar el mínimo teórico.</p>
+ <details open><summary>Reparto del ejemplo</summary>${planWalk(rows, values[3])}</details>
+ <details><summary>Posible reparto con mis propias HU</summary>${planWalk(all(), mine[3])}</details>
+ <p>Tu distribución se evalúa por las reglas del ejercicio. Puede haber varios repartos correctos.</p></section>`;
+}
+
 draw();
 setInterval(tick, 1000);
-
